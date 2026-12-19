@@ -60,7 +60,7 @@ def predict_risk(engine: SpreadEngine, predictor: RiskPredictor | None = None) -
             output = predictor(snapshot.environment.model_copy(deep=True), snapshot.model_copy(deep=True))
             risk_map = _validate_map(output, eligible)
             return RiskResult(
-                risk_map, RiskMetadata(source="trained", meaning=TRAINED_MEANING, horizon_steps=1)
+                risk_map, RiskMetadata(source="trained", meaning=getattr(predictor, "risk_meaning", TRAINED_MEANING), horizon_steps=1)
             )
         except Exception as exc:
             reason = f"{type(exc).__name__}: {exc}"

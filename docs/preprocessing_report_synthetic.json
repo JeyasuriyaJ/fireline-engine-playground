@@ -1,0 +1,49 @@
+{
+  "category": "synthetic",
+  "dataset_id": "synthetic-raw-audit-demo",
+  "original_records": {
+    "cells": 1027,
+    "weather": 4
+  },
+  "missing_values": {
+    "elevation_m": 1
+  },
+  "duplicates_removed": {
+    "cells": 2,
+    "weather": 0
+  },
+  "conflicting_duplicates": {
+    "cells": 1,
+    "weather": 0
+  },
+  "invalid_records": 3,
+  "rejected_records": 2,
+  "corrected_values": 5,
+  "unit_conversions": [
+    "temperature: degF -> degC",
+    "wind_speed: km/h -> m/s",
+    "elevation: ft -> m",
+    "vegetation_density/fuel_moisture: percent -> fraction"
+  ],
+  "resampling_notes": [
+    "Spatial grid resampled 32x32 -> 64x64 (continuous=bilinear, mask=nearest). Coarse sources do NOT create true 100 m detail.",
+    "Temporal alignment linearly interpolated 1 missing 10-minute step(s) (circular shortest-arc for wind direction). Interpolated steps are NOT observed measurements."
+  ],
+  "engineered_features_summary": {
+    "mean_vegetation_density": 0.6,
+    "mean_fuel_moisture": 0.25,
+    "mean_dryness_index": 0.75,
+    "mean_elevation_grade": 0.0233,
+    "burnable_fraction": 0.9717,
+    "initial_downwind_u_mps": 4.0,
+    "initial_downwind_v_mps": -0.0
+  },
+  "final_processed_records": {
+    "cells": 4096,
+    "weather_steps": 4
+  },
+  "dataset_digest": "407c0e88eb808c86795ade873470a106bf44362871886f2f2ba12f1624ab6204",
+  "warnings": [
+    "Provenance category is 'synthetic' — mandatory organiser datasets are still required."
+  ]
+}

@@ -103,6 +103,8 @@ class AgentAction(Contract):
     target: Coordinate
     resource_amount: Amount
     reason: Annotated[str, Field(min_length=1)]
+    assigned_target: Coordinate | None = None
+    route: list[Coordinate] = Field(default_factory=list, max_length=GRID_SIZE ** 2)
 
     @model_validator(mode="after")
     def validate_amount(self):

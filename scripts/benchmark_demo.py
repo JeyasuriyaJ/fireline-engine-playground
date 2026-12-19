@@ -40,7 +40,7 @@ def main():
                   round(pair.burned_area_improvement_pct or 0,2),flush=True)
     output={'label':'Synthetic, uncalibrated demonstration; no real-world performance claim',
             'elapsed_seconds':time.perf_counter()-started,'pairs':records}
-    Path('docs/demo_benchmark_results.json').write_text(json.dumps(output),encoding='utf-8')
+    Path('docs/team_planner_benchmark_results.json').write_text(json.dumps(output),encoding='utf-8')
     print('Seconds:',round(output['elapsed_seconds'],2))
 
 if __name__ == '__main__':

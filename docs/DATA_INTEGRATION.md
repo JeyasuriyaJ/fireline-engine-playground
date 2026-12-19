@@ -63,3 +63,14 @@ To read Member 2's local JSON before building the request, call engine.datasets.
 3. Supply honest provenance and dataset versions. Agree on how initial fuel should be derived from real data, and validate the adapter assumption.
 4. Provide reproducible, local preprocessing and representative processed fixtures. Validate their values, spatial alignment and weather schedules before running the engine.
 5. Deliver the actual predictive model, version or digest, target definition and evaluation. Test it alongside Member 3's planner and the frontend. Model and organiser data integration remain pending.
+
+## Offline preprocessing for aligned CSV exports
+
+Run `python -m scripts.preprocess_dataset cells.csv weather.csv manifest.json scenario-data.json` from the project root. The output path must be new.
+
+- Cells CSV columns are `row,column,elevation_m,slope_deg,vegetation_density,fuel_moisture,burnable_mask`. Provide all 4,096 zero-based cells on the same north-up 100 m grid. Use true/false for the mask.
+- Weather CSV columns are `timestamp,temperature_c,humidity_pct,wind_speed_mps,wind_direction_deg`. Use offset-aware ISO 8601 timestamps at contiguous 10-minute intervals. The earliest observation is step zero and each record covers one simulation interval. Wind uses the meteorological FROM convention.
+- The manifest supplies `provenance` and `units` using the existing DatasetProvenance and DatasetUnits contracts. Only mark verified organiser inputs as organiser data. Identical records are collapsed and conflicting duplicates, missing coverage, blanks and invalid values are rejected.
+- Add `scenario_id` and `ignition_points` to the output to use it in the compare API. Also add `seed` and `strategy` for simulation creation. Optional agents and depots can be supplied with the existing API fields.
+
+This adapter integrates already aligned sources. Raw format parsing, unit conversion, reprojection, resampling and any imputation policy depend on the actual organiser files and specifications.

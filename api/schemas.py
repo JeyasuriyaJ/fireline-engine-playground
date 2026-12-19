@@ -1,6 +1,7 @@
 from pydantic import Field, model_validator
 
 from engine.datasets import DatasetProvenance, ProcessedDataset
+from engine.vulnerability import SafetyMetrics, VulnerabilityLayer
 from shared.contracts import (
     Agent, AgentAction, Contract, Coordinate, Count, Metrics, RefillDepot, RiskMap,
     RiskMetadata, SimulationState, Strategy, Weather,
@@ -20,6 +21,7 @@ class ScenarioRequest(Contract):
     processed_dataset: ProcessedDataset | None = None
     agents: list[Agent] = Field(default_factory=list)
     refill_depots: list[RefillDepot] = Field(default_factory=list)
+    vulnerability_layer: VulnerabilityLayer | None = None
 
     @model_validator(mode="after")
     def validate_schedule(self):
@@ -64,6 +66,12 @@ class SimulationResponse(Contract):
     dataset_provenance: DatasetProvenance | None = None
     dataset_digest: str | None = None
     planner_config: str | None = None
+    baseline_safety: SafetyMetrics | None = None
+    optimised_safety: SafetyMetrics | None = None
+    applied_actions: list[AgentAction] = Field(default_factory=list)
+    agent_distance_m: dict[int, float] = Field(default_factory=dict)
+    vulnerability_layer: VulnerabilityLayer | None = None
+    safety_metrics: SafetyMetrics | None = None
 
 
 class CompareRequest(Contract):
@@ -95,6 +103,8 @@ class PairedResult(Contract):
     dataset_provenance: DatasetProvenance | None = None
     dataset_digest: str | None = None
     planner_config: str | None = None
+    baseline_safety: SafetyMetrics | None = None
+    optimised_safety: SafetyMetrics | None = None
 
 
 class CompareResponse(Contract):

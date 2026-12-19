@@ -6,3 +6,6 @@ node_modules/
 .pytest_cache/
 
 external-review/
+wheelhouse/
+data/organiser/raw/
+.pdf-review/

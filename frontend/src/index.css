@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #101418;
+    color: #f1f5f2;
+  }
+
+  * {
+    border-color: #303b46;
+  }
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #101418;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #303b46;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #435260;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Styled range inputs for emergency command controls */
+input[type='range'].fireline-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: #101418;
+  border: 1px solid #303b46;
+  outline: none;
+}
+
+input[type='range'].fireline-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #f79a60;
+  border: 2px solid #f1f5f2;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type='range'].fireline-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  background: #ef4444;
+}
+
+input[type='range'].fireline-slider.cyan::-webkit-slider-thumb {
+  background: #80b8de;
+}
+
+input[type='range'].fireline-slider.blue::-webkit-slider-thumb {
+  background: #3b82f6;
+}
+
+input[type='range'].fireline-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:focus-visible { outline: 2px solid #80b8de; outline-offset: 3px; }

@@ -22,7 +22,22 @@ from engine.risk import RiskResult, predict_risk
 from engine.scenario_loader import BuiltScenario, build_scenario
 from engine.scenarios import PRESET_IDS, create_scenario
 from engine.spread import SpreadEngine
-from shared.contracts import ActionPlanner, RiskPredictor, RunStatus
+from engine.vulnerability import (
+    compute_safety_metrics, compute_step_hazard, synthetic_settlement_layer,
+)
+from shared.contracts import (
+    CELL_METRES, ActionPlanner, ActionType, AgentAction, CellState, Coordinate, GRID_SIZE,
+    RiskPredictor, RunStatus, Weather,
+)
+
+
+def _ignited_coords(state) -> set[Coordinate]:
+    return {
+        (r, c)
+        for r in range(GRID_SIZE)
+        for c in range(GRID_SIZE)
+        if state.cell_states[r][c] in (CellState.BURNING, CellState.BURNED)
+    }
 
 
 @dataclass
@@ -34,6 +49,12 @@ class Run:
     lock: RLock = field(default_factory=RLock)
     risk_step: int | None = None
     risk: RiskResult | None = None
+    applied_actions: list[AgentAction] = field(default_factory=list)
+    agent_distance_m: dict[int, float] = field(default_factory=dict)
+    ever_ignited: set[Coordinate] = field(default_factory=set)
+    cumulative_hazard: float = 0.0
+    preventive_wetlines: int = 0
+    reactive_suppressions: int = 0
 
     @property
     def engine(self) -> SpreadEngine:
@@ -69,7 +90,8 @@ def create_app(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         planner = planner_factory(scenario.model_copy(deep=True), request.seed, request.strategy) if planner_factory else None
         predictor = predictor_factory(scenario.model_copy(deep=True), request.seed, request.strategy) if predictor_factory else None
-        return Run(request.model_copy(deep=True), built, planner, predictor)
+        initial_ignited = _ignited_coords(built.engine.snapshot())
+        return Run(request.model_copy(deep=True), built, planner, predictor, ever_ignited=initial_ignited)
 
     def get_run(simulation_id: str) -> Run:
         with runs_lock:
@@ -87,12 +109,22 @@ def create_app(
 
     def response(simulation_id: str, run: Run) -> SimulationResponse:
         risk = risk_for_run(run)
+        snap = run.engine.snapshot()
+        safety = compute_safety_metrics(
+            run.ever_ignited, run.cumulative_hazard,
+            run.preventive_wetlines, run.reactive_suppressions,
+            run.request.vulnerability_layer,
+        )
         return SimulationResponse(
             simulation_id=simulation_id, scenario_id=run.request.scenario_id,
-            data_source=run.built.data_source, state=run.engine.snapshot(),
+            data_source=run.built.data_source, state=snap,
             dataset_provenance=run.built.dataset_provenance,
             dataset_digest=run.built.dataset_digest,
             planner_config=planner_config_id,
+            applied_actions=run.applied_actions,
+            agent_distance_m=run.agent_distance_m,
+            vulnerability_layer=run.request.vulnerability_layer,
+            safety_metrics=safety,
             risk_map=risk.risk_map, risk_metadata=risk.metadata,
             rejected_actions=[
                 ActionRejection(agent_id=item.agent_id, reason=item.reason)
@@ -124,11 +156,28 @@ def create_app(
             units=fixture.units,
             environment=state.environment,
         )
-        return {
+        payload = {
             "processed_dataset": dataset.model_dump(mode="json"),
             "agents": [agent.model_dump(mode="json") for agent in state.agents],
             "refill_depots": [depot.model_dump(mode="json") for depot in state.refill_depots],
         }
+        if preset == "synthetic_settlement":
+            payload["agents"] = [
+                {"agent_id": i + 1, "position": list(pos), "resource_remaining": 4.0,
+                 "resource_capacity": 4.0, "cooldown_steps_remaining": 0, "available": True}
+                for i, pos in enumerate([(31, 32), (34, 35), (32, 34)])
+            ]
+            payload["refill_depots"] = [{"position": [30, 32], "remaining_stock": 8.0}]
+            payload["vulnerability_layer"] = synthetic_settlement_layer().model_dump(mode="json")
+            payload["weather_changes"] = [
+                {
+                    "step": 5,
+                    "weather": Weather(
+                        temperature_c=35, humidity_pct=20, wind_speed_mps=7.5, wind_direction_deg=90,
+                    ).model_dump(mode="json"),
+                }
+            ]
+        return payload
 
     @app.post("/api/simulations", response_model=SimulationResponse, status_code=201)
     def create_simulation(request: CreateSimulationRequest):
@@ -160,14 +209,34 @@ def create_app(
                 if run.planner is None:
                     raise HTTPException(status_code=503, detail="No autonomous planner configured")
                 try:
-                    advance_with_planner(
+                    planned = advance_with_planner(
                         run.engine, run.planner, run.request.strategy, run.predictor,
                         risk_result=risk_for_run(run),
                     )
+                    actions = planned.recommendations
                 except PlanningError as exc:
                     raise HTTPException(status_code=503, detail=str(exc)) from exc
             else:
                 run.engine.step(request.actions)
+                actions = [
+                    action.model_copy(update={"route": [], "assigned_target": None})
+                    for action in request.actions
+                ]
+            before_cells = state.cell_states
+            rejected_ids = {item.agent_id for item in run.engine.rejected_actions}
+            run.applied_actions = [action for action in actions if action.agent_id not in rejected_ids]
+            for action in run.applied_actions:
+                if action.action_type == ActionType.MOVE:
+                    run.agent_distance_m[action.agent_id] = run.agent_distance_m.get(action.agent_id, 0) + CELL_METRES
+                elif action.action_type == ActionType.SUPPRESS:
+                    tr, tc = action.target
+                    if before_cells[tr][tc] == CellState.UNBURNED:
+                        run.preventive_wetlines += 1
+                    elif before_cells[tr][tc] == CellState.BURNING:
+                        run.reactive_suppressions += 1
+            after_state = run.engine.snapshot()
+            run.ever_ignited |= _ignited_coords(after_state)
+            run.cumulative_hazard += compute_step_hazard(after_state)
             return response(simulation_id, run)
 
     @app.post("/api/simulations/{simulation_id}/reset", response_model=SimulationResponse)
@@ -205,6 +274,60 @@ def create_app(
         with run.lock:
             state = run.engine.snapshot()
             return MetricsResponse(simulation_id=simulation_id, step=state.step, metrics=state.metrics)
+
+    @app.get("/api/simulations/{simulation_id}/risk-comparison")
+    def risk_comparison(simulation_id: str, expected_step: int):
+        from engine.synthetic_model import SyntheticForest
+
+        run = get_run(simulation_id)
+        with run.lock:
+            state = run.engine.snapshot()
+            if state.step != expected_step:
+                raise HTTPException(status_code=409, detail="Simulation step is stale")
+            if state.metrics.status != RunStatus.RUNNING:
+                raise HTTPException(status_code=409, detail="Compare risk on an active snapshot")
+            try:
+                forest = predict_risk(run.engine, SyntheticForest())
+            except (OSError, ValueError) as exc:
+                raise HTTPException(status_code=503, detail="Synthetic model unavailable") from exc
+            if forest.metadata.source != "trained":
+                raise HTTPException(status_code=503, detail="Synthetic model inference failed")
+            heuristic = predict_risk(run.engine)
+            return {
+                "heuristic": {"scores": heuristic.risk_map, "definition": heuristic.metadata.meaning},
+                "synthetic": {"scores": forest.risk_map, "definition": forest.metadata.meaning},
+            }
+
+    @app.get("/api/ai-metadata")
+    def ai_metadata():
+        """Actual runtime AI, model-validation, and preprocessing status (read-only)."""
+        import json as _json
+        root = Path(__file__).resolve().parent.parent
+        report_path = root / "models" / "synthetic_model_report.json"
+        prep_path = root / "docs" / "preprocessing_report_synthetic.json"
+        model_report = _json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
+        prep_report = _json.loads(prep_path.read_text(encoding="utf-8")) if prep_path.is_file() else None
+        mode = "trained" if predictor_factory is not None else "heuristic"
+        return {
+            "prediction_mode": mode,
+            "predictor_config": predictor_config_id or ("configured predictor" if predictor_factory else "engine heuristic (untrained fallback)"),
+            "planner_config": planner_config_id,
+            "dataset_type": "synthetic",
+            "organiser_dataset_available": False,
+            "model_report": model_report,
+            "preprocessing_report": prep_report,
+        }
+
+    @app.get("/api/simulations/{simulation_id}/susceptibility/{row}/{column}")
+    def susceptibility(simulation_id: str, row: int, column: int):
+        from integrations.team_risk import explain
+        if not (0 <= row < 64 and 0 <= column < 64):
+            raise HTTPException(status_code=422, detail="Coordinates must be within 0..63")
+        run = get_run(simulation_id)
+        with run.lock:
+            state = run.engine.snapshot()
+            return dict(source="team heuristic", meaning="Relative susceptibility, not ignition probability",
+                        step=state.step, explanation=explain(state.environment.model_dump(), state.model_dump(), row, column))
 
     @app.post("/api/compare", response_model=CompareResponse)
     def compare_simulations(request: CompareRequest):

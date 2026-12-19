@@ -1,0 +1,468 @@
+"""Deterministic, offline planners. Recommendations never mutate engine state.
+
+Strategies share identical movement, cooldown, availability, and finite-depot
+constraints and never route through BURNING or NON_BURNABLE cells.
+
+Modelling assumptions for `Strategy.OPTIMISED` (`astar-coordinated-v3`):
+- Suppression holds a cell for SUPPRESSION_STEPS (2) ticks without removing fuel.
+  Burning cells with `remaining_fuel <= FUEL_PER_STEP` (0.2) extinguish naturally
+  at the end of the current tick, so directly suppressing them delays burnout.
+- Preventive wetlines on eligible UNBURNED cells block ignition for 2 ticks while
+  adjacent burning sources keep losing fuel (up to 0.4 over the hold window).
+- Hazard scores estimate local radiant-heat / downwind-flank exposure for routing
+  tie-breaking and service-cell selection; they are planning heuristics, not
+  calibrated injury probabilities.
+- Optional `vulnerability_map` (64x64 non-negative weights) biases priority when
+  supplied; omitted or None leaves purely fire/fuel/risk weighting.
+"""
+import heapq
+from math import cos, hypot, radians, sin
+
+from engine.interventions import REFILL_PER_STEP, SUPPRESSION_COST, SUPPRESSION_STEPS
+from engine.spread import FUEL_PER_STEP
+from shared.contracts import AgentAction, CellState, GRID_SIZE, Strategy
+
+PLANNER_ID = "astar-coordinated-v3"
+WETLINE_MIN_RISK = 0.12
+SAFETY_COST_WEIGHT = 0.25
+VULNERABILITY_WEIGHT = 3.0
+MAX_CANDIDATES_PER_AGENT = 16
+
+
+def neighbours(p):
+    r, c = p
+    return [(a, b) for a, b in ((r - 1, c), (r, c - 1), (r, c + 1), (r + 1, c))
+            if 0 <= a < GRID_SIZE and 0 <= b < GRID_SIZE]
+
+
+def neighbours8(p):
+    r, c = p
+    return [
+        (r + dr, c + dc)
+        for dr in (-1, 0, 1)
+        for dc in (-1, 0, 1)
+        if (dr or dc) and 0 <= r + dr < GRID_SIZE and 0 <= c + dc < GRID_SIZE
+    ]
+
+
+def astar(states, start, goals):
+    """Shortest orthogonal path to any goal, excluding burning/barrier cells."""
+    goals = set(goals)
+    if not goals:
+        return None
+
+    def heuristic(p):
+        return min(abs(p[0] - q[0]) + abs(p[1] - q[1]) for q in goals)
+
+    queue = [(heuristic(start), 0, start)]
+    costs, previous = {start: 0}, {}
+    while queue:
+        _, cost, p = heapq.heappop(queue)
+        if cost != costs[p]:
+            continue
+        if p in goals:
+            path = [p]
+            while p != start:
+                p = previous[p]
+                path.append(p)
+            return path[::-1]
+        for q in neighbours(p):
+            if states[q[0]][q[1]] in (CellState.BURNING, CellState.NON_BURNABLE):
+                continue
+            if cost + 1 < costs.get(q, float("inf")):
+                costs[q], previous[q] = cost + 1, p
+                heapq.heappush(queue, (cost + 1 + heuristic(q), cost + 1, q))
+    return None
+
+
+def _wind_downwind_vector(env):
+    downwind = radians((env.wind_direction_deg + 180.0) % 360.0)
+    return (-cos(downwind), sin(downwind), env.wind_speed_mps)
+
+
+def cell_hazard_score(cells, intensity, env, pos):
+    """Heuristic local heat/downwind-flank exposure for one walkable cell."""
+    r, c = pos
+    wr, wc, wspeed = _wind_downwind_vector(env)
+    wind_scale = max(0.0, wspeed) / 4.0
+    heat = 0.0
+    ortho_burning = 0
+    for dr in range(-2, 3):
+        for dc in range(-2, 3):
+            if dr == 0 and dc == 0:
+                continue
+            br, bc = r + dr, c + dc
+            if not (0 <= br < GRID_SIZE and 0 <= bc < GRID_SIZE):
+                continue
+            if cells[br][bc] != CellState.BURNING:
+                continue
+            dist = hypot(dr, dc)
+            bi = intensity[br][bc]
+            if max(abs(dr), abs(dc)) == 1:
+                heat += bi / dist
+                if abs(dr) + abs(dc) == 1:
+                    ortho_burning += 1
+            # Vector from burning source (br, bc) -> cell (r, c) is (-dr, -dc).
+            align = (wr * (-dr) + wc * (-dc)) / dist
+            if align > 0:
+                heat += 0.35 * bi * wind_scale * align / dist
+    if ortho_burning >= 2:
+        heat += 0.75 * (ortho_burning - 1)
+    return heat
+
+
+def safe_astar(states, start, goals, hazard_cache):
+    """Hazard-aware A* avoiding BURNING and NON_BURNABLE cells."""
+    goals = set(goals)
+    if not goals:
+        return None, float("inf")
+
+    def heuristic(p):
+        return min(abs(p[0] - q[0]) + abs(p[1] - q[1]) for q in goals)
+
+    queue = [(heuristic(start), 0.0, 0, start)]
+    costs, previous = {start: 0.0}, {}
+    while queue:
+        _, cost, _, p = heapq.heappop(queue)
+        if cost > costs[p] + 1e-12:
+            continue
+        if p in goals:
+            path = [p]
+            while p != start:
+                p = previous[p]
+                path.append(p)
+            return path[::-1], cost
+        for q in neighbours(p):
+            if states[q[0]][q[1]] in (CellState.BURNING, CellState.NON_BURNABLE):
+                continue
+            step_cost = 1.0 + SAFETY_COST_WEIGHT * hazard_cache(q)
+            nxt = cost + step_cost
+            if nxt < costs.get(q, float("inf")) - 1e-12:
+                costs[q], previous[q] = nxt, p
+                heapq.heappush(queue, (nxt + heuristic(q), nxt, q[0] * GRID_SIZE + q[1], q))
+    return None, float("inf")
+
+
+def _cell_value(fuel, vuln, r, c):
+    v = vuln[r][c] if vuln is not None else 0.0
+    return fuel[r][c] + VULNERABILITY_WEIGHT * v
+
+
+def _unburned_spread_potential(cells, fuel, vuln, p):
+    total = 0.0
+    for r, c in neighbours8(p):
+        if cells[r][c] == CellState.UNBURNED and fuel[r][c] > 0:
+            total += _cell_value(fuel, vuln, r, c)
+    return min(2.0, total / 3.0)
+
+
+def _service_cells(cells, agent_pos, target):
+    """Valid orthogonal service positions (plus target itself if walkable)."""
+    result = []
+    if target == agent_pos or cells[target[0]][target[1]] not in (CellState.BURNING, CellState.NON_BURNABLE):
+        result.append(target)
+    for q in neighbours(target):
+        if q == agent_pos or cells[q[0]][q[1]] not in (CellState.BURNING, CellState.NON_BURNABLE):
+            result.append(q)
+    return result
+
+
+def _build_candidates(state, risk, fires, vuln):
+    """Score active non-dying fires and preventive UNBURNED wetlines."""
+    cells = state.cell_states
+    fuel = state.remaining_fuel
+    held = {t.position for t in state.containment_timers}
+    active_sources_count = {}
+    dying_fires = set()
+    live_fires = set()
+    for b in fires:
+        if fuel[b[0]][b[1]] <= FUEL_PER_STEP + 1e-12:
+            dying_fires.add(b)
+        else:
+            live_fires.add(b)
+        for n in neighbours8(b):
+            if cells[n[0]][n[1]] == CellState.UNBURNED and fuel[n[0]][n[1]] > 0:
+                active_sources_count[n] = active_sources_count.get(n, 0) + 1
+
+    candidates = {}
+    for b in live_fires:
+        r, c = b
+        unburned_neighbors = [
+            n for n in neighbours8(b)
+            if cells[n[0]][n[1]] == CellState.UNBURNED and fuel[n[0]][n[1]] > 0 and n not in held
+        ]
+        if not unburned_neighbors:
+            continue  # Boxed-in fire cannot spread; suppressing only delays burnout.
+        threat = 0.0
+        for n in unburned_neighbors:
+            nr, nc = n
+            share = 1.0 / max(1, active_sources_count.get(n, 1))
+            base = _cell_value(fuel, vuln, nr, nc)
+            threat += risk[nr][nc] * base * share * (1.0 + 0.25 * _unburned_spread_potential(cells, fuel, vuln, n))
+        # Small intensity tie-break preserves live non-dying fuel-bearing fires
+        # as fallback targets when unburned neighbours exist even if risk is 0
+        # (e.g., conservative/under-predicting risk maps). Boxed-in and dying
+        # fires (fuel <= FUEL_PER_STEP) remain excluded.
+        threat += 0.02 * state.fire_intensity[r][c]
+        if threat > 0:
+            burnout_steps = fuel[r][c] / FUEL_PER_STEP
+            persistence = 1.0 if burnout_steps > SUPPRESSION_STEPS else 0.85
+            candidates[b] = (threat * persistence, "suppress_burning", b)
+
+    for u, source_count in active_sources_count.items():
+        if u in held:
+            continue
+        ur, uc = u
+        p_ign = risk[ur][uc]
+        u_vuln = vuln[ur][uc] if vuln is not None else 0.0
+        has_dying_source = any(n in dying_fires for n in neighbours8(u))
+        if p_ign < WETLINE_MIN_RISK and not (u_vuln > 0 and p_ign > 0.01):
+            continue
+        base = _cell_value(fuel, vuln, ur, uc)
+        val = p_ign * base * (1.0 + 0.25 * _unburned_spread_potential(cells, fuel, vuln, u))
+        if source_count >= 2 or has_dying_source:
+            val *= 1.25
+        threat_sources = tuple(sorted(n for n in neighbours8(u) if n in fires))
+        if val > 0:
+            candidates[u] = (val, "wetline", threat_sources)
+    return candidates, live_fires, dying_fires
+
+
+def _team_assignments(state, risk, ready_agents, fires, vuln):
+    """Global greedy coordinated assignment over fires and preventive wetlines."""
+    cells = state.cell_states
+    intensity = state.fire_intensity
+    env = state.environment
+    hazard_memo = {}
+
+    def hazard(pos):
+        if pos not in hazard_memo:
+            hazard_memo[pos] = cell_hazard_score(cells, intensity, env, pos)
+        return hazard_memo[pos]
+
+    candidates, live_fires, dying_fires = _build_candidates(state, risk, fires, vuln)
+    if not candidates or not ready_agents:
+        return {}, dying_fires
+
+    pairs = []
+    for agent in ready_agents:
+        row, col = agent.position
+        ranked = sorted(
+            candidates.items(),
+            key=lambda item: (
+                -item[1][0] / max(1, abs(item[0][0] - row) + abs(item[0][1] - col)),
+                item[0],
+            ),
+        )[:MAX_CANDIDATES_PER_AGENT]
+        for target, (val, kind, meta) in ranked:
+            goals = _service_cells(cells, agent.position, target)
+            path, cost = safe_astar(cells, agent.position, goals, hazard)
+            if path:
+                eff_cost = max(1.0, cost + 1.0 + 0.1 * hazard(path[-1]))
+                pairs.append((-val / eff_cost, len(path), target, agent.agent_id, path, kind, meta, hazard(path[-1])))
+
+    assignments = {}
+    claimed_targets = set()
+    held_immediately = set()
+    for _, _, target, agent_id, path, kind, meta, end_hazard in sorted(pairs):
+        if agent_id in assignments or target in claimed_targets:
+            continue
+        if kind == "wetline" and all(src in held_immediately for src in meta):
+            continue
+        assignments[agent_id] = (target, path, kind, end_hazard)
+        claimed_targets.add(target)
+        if kind == "suppress_burning" and len(path) == 1:
+            held_immediately.add(target)
+    return assignments, dying_fires
+
+
+def _reignition_targets(state, vuln):
+    """Held burning fires expected to resume within two ticks."""
+    fuel = state.remaining_fuel
+    cells = state.cell_states
+    targets = []
+    for timer in state.containment_timers:
+        if timer.held_fire_intensity <= 0 or timer.remaining_steps > 2:
+            continue
+        score = timer.held_fire_intensity + 0.5 * sum(
+            _cell_value(fuel, vuln, nr, nc)
+            for nr, nc in neighbours8(timer.position)
+            if cells[nr][nc] == CellState.UNBURNED and fuel[nr][nc] > 0
+        )
+        targets.append((timer.remaining_steps, -score, timer.position))
+    targets.sort()
+    return [pos for _, _, pos in targets]
+
+
+def _reserve_depots(state, agents):
+    """Reserve finite depot stock across on-site and en-route refilling agents."""
+    cells = state.cell_states
+    stocks = {d.position: d.remaining_stock for d in state.refill_depots}
+    needing = [
+        a for a in agents
+        if a.available and not a.cooldown_steps_remaining
+        and a.resource_remaining < SUPPRESSION_COST and a.resource_capacity >= SUPPRESSION_COST
+    ]
+    candidates = []
+    for agent in needing:
+        depots = {q for q, s in stocks.items() if s > 0}
+        path = astar(cells, agent.position, depots) if depots else None
+        dist = len(path) - 1 if path else GRID_SIZE * GRID_SIZE
+        candidates.append((dist, agent.agent_id, agent))
+    candidates.sort(key=lambda x: (x[0], x[1]))
+
+    plan = {}
+    for _, agent_id, agent in candidates:
+        depots = {q for q, s in stocks.items() if s > 0}
+        path = astar(cells, agent.position, depots) if depots else None
+        if path and len(path) == 1:
+            amount = min(REFILL_PER_STEP, stocks[agent.position], agent.resource_capacity - agent.resource_remaining)
+            stocks[agent.position] -= amount
+            plan[agent_id] = ("refill", agent.position, path, agent.position, "Refill from finite depot stock")
+        elif path:
+            depot = path[-1]
+            reserve = min(stocks[depot], agent.resource_capacity - agent.resource_remaining)
+            stocks[depot] -= reserve
+            plan[agent_id] = ("move", path[1], path, depot, f"A* route to depot (reserved {reserve:.1f} stock)")
+        else:
+            plan[agent_id] = ("wait", agent.position, (), None, "No stocked depot with unreserved stock")
+    return plan
+
+
+def build_planner(seed, strategy, vulnerability_map=None):
+    strategy = Strategy(strategy)
+
+    def plan(state, risk, agents, selected_strategy):
+        if Strategy(selected_strategy) != strategy:
+            raise ValueError("strategy mismatch")
+        cells = state.cell_states
+        fires = {(r, c) for r in range(GRID_SIZE) for c in range(GRID_SIZE) if cells[r][c] == CellState.BURNING}
+        vuln = vulnerability_map if vulnerability_map is not None else getattr(state, "vulnerability_map", None)
+
+        if strategy == Strategy.BASELINE:
+            reserved = set()
+            stocks = {d.position: d.remaining_stock for d in state.refill_depots}
+            actions = []
+            for agent in sorted(agents, key=lambda a: a.agent_id):
+                p = agent.position
+
+                def emit(kind, target, reason, route=(), assigned_target=None):
+                    actions.append(AgentAction(
+                        agent_id=agent.agent_id, action_type=kind,
+                        target=target, resource_amount=SUPPRESSION_COST if kind == "suppress" else 0,
+                        reason=reason, route=list(route), assigned_target=assigned_target,
+                    ))
+
+                if not agent.available or agent.cooldown_steps_remaining:
+                    emit("wait", p, "Unavailable or cooling down")
+                    continue
+                if agent.resource_remaining < SUPPRESSION_COST:
+                    depots = {q for q, stock in stocks.items() if stock > 0}
+                    path = astar(cells, p, depots) if agent.resource_capacity >= SUPPRESSION_COST else None
+                    if path and len(path) == 1:
+                        amount = min(REFILL_PER_STEP, stocks[p], agent.resource_capacity - agent.resource_remaining)
+                        stocks[p] -= amount
+                        emit("refill", p, "Refill from finite depot stock", path, p)
+                    elif path:
+                        emit("move", path[1], "A* route to stocked depot", path, path[-1])
+                    else:
+                        emit("wait", p, "No reachable stocked depot")
+                    continue
+                targets = fires - reserved
+                goals = {}
+                for target in sorted(targets):
+                    for q in _service_cells(cells, p, target):
+                        goals.setdefault(q, []).append(target)
+                path = astar(cells, p, goals)
+                target = min(goals[path[-1]]) if path else None
+                if path:
+                    reserved.add(target)
+                    emit(
+                        "suppress" if len(path) == 1 else "move",
+                        target if len(path) == 1 else path[1],
+                        "Nearest reachable fire",
+                        path, target,
+                    )
+                else:
+                    emit("wait", p, "No reachable active fire; held fires may resume")
+            return actions
+
+        refill_plan = _reserve_depots(state, agents)
+        ready = [
+            a for a in sorted(agents, key=lambda a: a.agent_id)
+            if a.available and not a.cooldown_steps_remaining and a.resource_remaining >= SUPPRESSION_COST
+        ]
+        assignments, dying_fires = _team_assignments(state, risk, ready, fires, vuln)
+        reignitions = _reignition_targets(state, vuln)
+        reserved_reignitions = set()
+        hazard_memo = {}
+
+        def hazard(pos):
+            if pos not in hazard_memo:
+                hazard_memo[pos] = cell_hazard_score(cells, state.fire_intensity, state.environment, pos)
+            return hazard_memo[pos]
+
+        actions = []
+        for agent in sorted(agents, key=lambda a: a.agent_id):
+            p = agent.position
+
+            def emit(kind, target, reason, route=(), assigned_target=None):
+                actions.append(AgentAction(
+                    agent_id=agent.agent_id, action_type=kind,
+                    target=target, resource_amount=SUPPRESSION_COST if kind == "suppress" else 0,
+                    reason=reason, route=list(route), assigned_target=assigned_target,
+                ))
+
+            if not agent.available or agent.cooldown_steps_remaining:
+                emit("wait", p, "Unavailable or cooling down")
+                continue
+            if agent.agent_id in refill_plan:
+                kind, target, path, assigned, reason = refill_plan[agent.agent_id]
+                emit(kind, target, reason, path, assigned)
+                continue
+            if agent.agent_id in assignments:
+                target, path, kind, end_hazard = assignments[agent.agent_id]
+                if kind == "wetline":
+                    risk_pct = int(round(100 * risk[target[0]][target[1]]))
+                    reason = (
+                        f"Preventive wetline blocking {risk_pct}% risk-score cell"
+                        if end_hazard < 0.8
+                        else f"Safe-flank wetline blocking {risk_pct}% risk-score cell"
+                    )
+                else:
+                    reason = (
+                        "Coordinated suppression on high-risk fuel-bearing fire"
+                        if end_hazard < 0.8
+                        else "Coordinated flank suppression limiting heat exposure"
+                    )
+                emit(
+                    "suppress" if len(path) == 1 else "move",
+                    target if len(path) == 1 else path[1],
+                    reason, path, target,
+                )
+                continue
+
+            moved_for_timer = False
+            for rpos in reignitions:
+                if rpos in reserved_reignitions:
+                    continue
+                goals = _service_cells(cells, p, rpos)
+                path, _ = safe_astar(cells, p, goals, hazard)
+                if path:
+                    reserved_reignitions.add(rpos)
+                    if len(path) == 1:
+                        emit("wait", p, "Standing by for held fire reignition", path, rpos)
+                    else:
+                        emit("move", path[1], "Pre-positioning for held fire reignition", path, rpos)
+                    moved_for_timer = True
+                    break
+            if moved_for_timer:
+                continue
+
+            if dying_fires:
+                emit("wait", p, "Holding resources; low-fuel fires burn out this tick")
+            else:
+                emit("wait", p, "No reachable high-value fire or wetline target")
+        return actions
+
+    return plan

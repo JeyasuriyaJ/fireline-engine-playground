@@ -1,0 +1,13 @@
+# Contributor sources
+
+- `integrations/team_risk.py`: copied from akshyece2025/Ooty-Hacks, commit b8db475f84f0a5ee9982576e3a63b46d95bbe7ca, Fireline_Public_Models/ml/risk.py. Used for optional relative susceptibility explanations only. No model artifacts deserialised.
+- `frontend/src/WindIndicator.tsx`: adapted from yuvasri0912/ooty-hacks, commit 190943ab8ee6d08a3126833d6ee0c6cdfb2e0950, src/components/simulation/WindIndicator.tsx. Removed Tailwind/Lucide dependency and compact/full duplication; retained wind convention and SVG design. Original retained in WindIndicator.source.txt.
+
+Neither repository includes a top-level software licence. Contributor ownership is retained; permission/licensing clarification is pending before redistribution. This local integration does not grant additional rights. No remote changes pushed.
+
+Historical data in repository 2 are described as Huot et al. Next Day Wildfire Spread and Abid/UCI Algerian Forest Fires, CC BY 4.0. They were not copied into the simulation: 1 km/24-hour and regional daily labels cannot represent 100 m/10-minute ignition. Upstream reported metrics are not independently reproduced results.
+
+Full frontend integration: components, pages, hooks, types, utilities, styles and public assets now copied from yuvasri commit above. API and simulation adapters rewritten for actual backend; mock runtime disabled. React19/Vite7 retained; Tailwind3, Lucide and Recharts2 dependencies added with lockfile.
+`agents/planner.py` adapts team-wide greedy assignment from vedavarshanr2025ece-blip/Ooty-Hacks commit eae4d7ca5134838bd229546bbbf9152ba16973a4 (Optimization/Optimization/optimized.py and target_selection.py). FIRELINE uses adjacent service cells, existing A*, finite depot stock, and neighbourhood risk. No upstream software licence file was present. Clarify contributor permissions before redistribution.
+
+- `frontend/src/components/simulation/three/*`: adapted from `yuvasri0912/Ooty-hacks-3D`, branch `main`, commit `e7bc4e8db353ef07b3542ee95f3a63b95f2eba27`. Reused procedural 3D terrain, instanced conifers/broadleaf/snags/rocks/bushes, animated water/flames/smoke/embers, risk overlay, wind arrows, and OrbitControls. Upgraded runtime to React 19 compatible `@react-three/fiber@9.1.2` + `@react-three/drei@10.0.6` + `three@0.170.0` (MIT). Removed unsupported aircraft/drone/truck models so all units render strictly as ground firefighters; added water suppression arcs, actual A* route paths, refill depots, 3D synthetic asset markers, Top-Down/Iso camera toggle, and 2D WebGL fallback. No top-level software licence file present in upstream repo — clarify contributor permission before public redistribution. Zero external runtime assets/URLs.

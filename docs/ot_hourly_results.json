@@ -1,0 +1,1662 @@
+{
+  "source": "OT-WildfireState, OroraTech GmbH, CC BY-NC 4.0",
+  "task": "60-minute new cumulative footprint within 1 km of the initial footprint",
+  "features": [
+    "distance_to_initial_footprint",
+    "dem",
+    "slope_log1p",
+    "ndvi_01",
+    "evi_01",
+    "ndmi_01"
+  ],
+  "training_fires": 30,
+  "training_samples": [
+    {
+      "sample": "38895665_001_002",
+      "uid": "38895665",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1399,
+      "new_scored": 1399,
+      "scored_pixels": 17740
+    },
+    {
+      "sample": "38895711_001_002",
+      "uid": "38895711",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 5649,
+      "new_scored": 5649,
+      "scored_pixels": 40159
+    },
+    {
+      "sample": "38899548_000_001",
+      "uid": "38899548",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 4293,
+      "new_scored": 3823,
+      "scored_pixels": 16896
+    },
+    {
+      "sample": "38927333_000_001",
+      "uid": "38927333",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1915,
+      "new_scored": 1889,
+      "scored_pixels": 17918
+    },
+    {
+      "sample": "38938424_000_001",
+      "uid": "38938424",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 6497,
+      "new_scored": 4440,
+      "scored_pixels": 14565
+    },
+    {
+      "sample": "38938460_000_001",
+      "uid": "38938460",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1601,
+      "new_scored": 1601,
+      "scored_pixels": 14361
+    },
+    {
+      "sample": "38941721_002_003",
+      "uid": "38941721",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 196,
+      "new_scored": 196,
+      "scored_pixels": 12829
+    },
+    {
+      "sample": "38972489_000_001",
+      "uid": "38972489",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 101,
+      "new_scored": 101,
+      "scored_pixels": 12278
+    },
+    {
+      "sample": "38972806_000_001",
+      "uid": "38972806",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 3175,
+      "new_scored": 1487,
+      "scored_pixels": 9016
+    },
+    {
+      "sample": "38978400_000_001",
+      "uid": "38978400",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 505,
+      "new_scored": 0,
+      "scored_pixels": 9599
+    },
+    {
+      "sample": "39021122_000_001",
+      "uid": "39021122",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1663,
+      "new_scored": 1663,
+      "scored_pixels": 11435
+    },
+    {
+      "sample": "39031547_000_001",
+      "uid": "39031547",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 402,
+      "new_scored": 402,
+      "scored_pixels": 14068
+    },
+    {
+      "sample": "39093814_001_002",
+      "uid": "39093814",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 689,
+      "new_scored": 689,
+      "scored_pixels": 9449
+    },
+    {
+      "sample": "39093829_000_001",
+      "uid": "39093829",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 4,
+      "new_scored": 4,
+      "scored_pixels": 9016
+    },
+    {
+      "sample": "39093856_000_001",
+      "uid": "39093856",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1110,
+      "new_scored": 1110,
+      "scored_pixels": 11373
+    },
+    {
+      "sample": "39094523_000_001",
+      "uid": "39094523",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 292,
+      "new_scored": 292,
+      "scored_pixels": 9016
+    },
+    {
+      "sample": "39097006_000_001",
+      "uid": "39097006",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 3251,
+      "new_scored": 3155,
+      "scored_pixels": 16851
+    },
+    {
+      "sample": "39097066_000_001",
+      "uid": "39097066",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1232,
+      "new_scored": 1232,
+      "scored_pixels": 8997
+    },
+    {
+      "sample": "39130966_000_001",
+      "uid": "39130966",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 2368,
+      "new_scored": 1551,
+      "scored_pixels": 13107
+    },
+    {
+      "sample": "39130969_000_001",
+      "uid": "39130969",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 347,
+      "new_scored": 347,
+      "scored_pixels": 16372
+    },
+    {
+      "sample": "39130990_001_002",
+      "uid": "39130990",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 1,
+      "new_total": 514,
+      "new_scored": 514,
+      "scored_pixels": 18208
+    },
+    {
+      "sample": "39131957_000_001",
+      "uid": "39131957",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1989,
+      "new_scored": 1989,
+      "scored_pixels": 16884
+    },
+    {
+      "sample": "39132175_000_001",
+      "uid": "39132175",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 338,
+      "new_scored": 338,
+      "scored_pixels": 9016
+    },
+    {
+      "sample": "39132176_000_001",
+      "uid": "39132176",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1147,
+      "new_scored": 210,
+      "scored_pixels": 16828
+    },
+    {
+      "sample": "39133306_000_001",
+      "uid": "39133306",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 2303,
+      "new_scored": 2303,
+      "scored_pixels": 15131
+    },
+    {
+      "sample": "39135319_000_001",
+      "uid": "39135319",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1260,
+      "new_scored": 1260,
+      "scored_pixels": 9179
+    },
+    {
+      "sample": "39135958_000_001",
+      "uid": "39135958",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 2090,
+      "new_scored": 2090,
+      "scored_pixels": 21557
+    },
+    {
+      "sample": "39136892_000_001",
+      "uid": "39136892",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 764,
+      "new_scored": 262,
+      "scored_pixels": 15093
+    },
+    {
+      "sample": "39173228_000_001",
+      "uid": "39173228",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 604,
+      "new_scored": 604,
+      "scored_pixels": 11251
+    },
+    {
+      "sample": "39175683_001_002",
+      "uid": "39175683",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 2606,
+      "new_scored": 2157,
+      "scored_pixels": 25834
+    }
+  ],
+  "test_fires": 24,
+  "test_positive_pixels": 28179,
+  "test_scored_pixels": 375900,
+  "test_new_pixels_all_distances": 35294,
+  "test_removed_pixels": 1,
+  "random_forest_parameters": {
+    "bootstrap": true,
+    "categorical_features": null,
+    "ccp_alpha": 0.0,
+    "class_weight": null,
+    "criterion": "gini",
+    "max_depth": 9,
+    "max_features": "sqrt",
+    "max_leaf_nodes": null,
+    "max_samples": 60000,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 40,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 40,
+    "n_jobs": 2,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "sample_manifest": [
+    {
+      "sample": "38895665_001_002",
+      "uid": "38895665",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.992209",
+      "center_lon": "-108.653409",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38895711_001_002",
+      "uid": "38895711",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "33.987241",
+      "center_lon": "-97.413073",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38899548_000_001",
+      "uid": "38899548",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "28.859274",
+      "center_lon": "-107.287613",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38927333_000_001",
+      "uid": "38927333",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.682158",
+      "center_lon": "-85.309818",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38938424_000_001",
+      "uid": "38938424",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.699997",
+      "center_lon": "-91.570776",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38938460_000_001",
+      "uid": "38938460",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.909704",
+      "center_lon": "-91.69588",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38941721_002_003",
+      "uid": "38941721",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.672933",
+      "center_lon": "-82.926659",
+      "frame_i": "2",
+      "frame_j": "3",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38972489_000_001",
+      "uid": "38972489",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.280225",
+      "center_lon": "-84.102817",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38972806_000_001",
+      "uid": "38972806",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.039738",
+      "center_lon": "-90.98658",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "38978400_000_001",
+      "uid": "38978400",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.809493",
+      "center_lon": "-92.921244",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39021122_000_001",
+      "uid": "39021122",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.594091",
+      "center_lon": "-108.183458",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39031547_000_001",
+      "uid": "39031547",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.856838",
+      "center_lon": "-101.786376",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39093814_001_002",
+      "uid": "39093814",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "26.287318",
+      "center_lon": "-81.235503",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39093829_000_001",
+      "uid": "39093829",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.537865",
+      "center_lon": "-82.759567",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39093856_000_001",
+      "uid": "39093856",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.744943",
+      "center_lon": "-83.997477",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39094523_000_001",
+      "uid": "39094523",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "33.784823",
+      "center_lon": "-94.504172",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39097006_000_001",
+      "uid": "39097006",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.325689",
+      "center_lon": "-83.038524",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39097066_000_001",
+      "uid": "39097066",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "27.652014",
+      "center_lon": "-81.923012",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39130966_000_001",
+      "uid": "39130966",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.964901",
+      "center_lon": "-88.271206",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39130969_000_001",
+      "uid": "39130969",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.614315",
+      "center_lon": "-85.274223",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39130990_001_002",
+      "uid": "39130990",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.387301",
+      "center_lon": "-98.178913",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39131957_000_001",
+      "uid": "39131957",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.974742",
+      "center_lon": "-82.464395",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39132175_000_001",
+      "uid": "39132175",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "28.118439",
+      "center_lon": "-107.062187",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39132176_000_001",
+      "uid": "39132176",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "28.494716",
+      "center_lon": "-106.962874",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39133306_000_001",
+      "uid": "39133306",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.015245",
+      "center_lon": "-84.74224",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39135319_000_001",
+      "uid": "39135319",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.870492",
+      "center_lon": "-96.190326",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39135958_000_001",
+      "uid": "39135958",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "28.479269",
+      "center_lon": "-106.837903",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39136892_000_001",
+      "uid": "39136892",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.774736",
+      "center_lon": "-112.939121",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39173228_000_001",
+      "uid": "39173228",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.967288",
+      "center_lon": "-112.967399",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "39175683_001_002",
+      "uid": "39175683",
+      "split": "train",
+      "region": "usa",
+      "year": "2023",
+      "month": "1",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.035295",
+      "center_lon": "-111.473808",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "01"
+    },
+    {
+      "sample": "93455648_001_002",
+      "uid": "93455648",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "28.639424",
+      "center_lon": "-81.726063",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93363995_000_001",
+      "uid": "93363995",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.958395",
+      "center_lon": "-94.407189",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93300575_001_002",
+      "uid": "93300575",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.681048",
+      "center_lon": "-82.854001",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93299697_001_002",
+      "uid": "93299697",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "34.890639",
+      "center_lon": "-94.424069",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93119447_000_001",
+      "uid": "93119447",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.20991",
+      "center_lon": "-82.800296",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93114902_000_001",
+      "uid": "93114902",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.638657",
+      "center_lon": "-83.876961",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93114899_000_001",
+      "uid": "93114899",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.349658",
+      "center_lon": "-82.586073",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "93024015_001_002",
+      "uid": "93024015",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.846234",
+      "center_lon": "-90.542655",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92979820_000_001",
+      "uid": "92979820",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.176387",
+      "center_lon": "-82.510285",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92968654_002_003",
+      "uid": "92968654",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "35.175422",
+      "center_lon": "-120.330544",
+      "frame_i": "2",
+      "frame_j": "3",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92967424_000_001",
+      "uid": "92967424",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.026839",
+      "center_lon": "-91.662126",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92965319_001_002",
+      "uid": "92965319",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.019326",
+      "center_lon": "-92.197781",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92965229_001_002",
+      "uid": "92965229",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.188521",
+      "center_lon": "-91.087606",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92960535_000_001",
+      "uid": "92960535",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.028274",
+      "center_lon": "-90.532614",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92929386_002_003",
+      "uid": "92929386",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.498124",
+      "center_lon": "-116.835911",
+      "frame_i": "2",
+      "frame_j": "3",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92921330_000_001",
+      "uid": "92921330",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.096336",
+      "center_lon": "-94.855129",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92921329_001_002",
+      "uid": "92921329",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.66604",
+      "center_lon": "-93.463421",
+      "frame_i": "1",
+      "frame_j": "2",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92909937_000_001",
+      "uid": "92909937",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.163279",
+      "center_lon": "-91.041311",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92909270_000_001",
+      "uid": "92909270",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "29.898735",
+      "center_lon": "-91.693596",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92905383_000_001",
+      "uid": "92905383",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "31.082377",
+      "center_lon": "-96.69374",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92863130_000_001",
+      "uid": "92863130",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "42.402807",
+      "center_lon": "-120.510105",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92861174_000_001",
+      "uid": "92861174",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "40.27001",
+      "center_lon": "-120.589879",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92803379_000_001",
+      "uid": "92803379",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "30.82226",
+      "center_lon": "-86.01614",
+      "frame_i": "0",
+      "frame_j": "1",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    },
+    {
+      "sample": "92802151_003_004",
+      "uid": "92802151",
+      "split": "test",
+      "region": "usa",
+      "year": "2025",
+      "month": "12",
+      "delta_t_hours": "1.0",
+      "center_lat": "32.269218",
+      "center_lon": "-82.669154",
+      "frame_i": "3",
+      "frame_j": "4",
+      "static_cont_shape": "[8, 512, 512]",
+      "static_cat_shape": "[1, 512, 512]",
+      "weather_cont_shape": "[2, 9]",
+      "part": "06"
+    }
+  ],
+  "pooled": {
+    "distance_only": {
+      "average_precision": 0.20865981804237677,
+      "brier": 0.06515362625659714
+    },
+    "forest": {
+      "average_precision": 0.18249680939021298,
+      "brier": 0.06685410680970229
+    }
+  },
+  "event_mean": {
+    "distance_only": {
+      "average_precision": 0.24179663437204438,
+      "brier": 0.06392157718735197
+    },
+    "forest": {
+      "average_precision": 0.22218406017746697,
+      "brier": 0.06513956373290739
+    }
+  },
+  "fires": [
+    {
+      "sample": "93455648_001_002",
+      "uid": "93455648",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 272,
+      "new_scored": 272,
+      "scored_pixels": 17893,
+      "distance_only": {
+        "average_precision": 0.3780309198951385,
+        "brier": 0.023171269818803318
+      },
+      "forest": {
+        "average_precision": 0.18651119518830894,
+        "brier": 0.022991824744968914
+      }
+    },
+    {
+      "sample": "93363995_000_001",
+      "uid": "93363995",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 894,
+      "new_scored": 894,
+      "scored_pixels": 10014,
+      "distance_only": {
+        "average_precision": 0.2400035097273598,
+        "brier": 0.0741123132438328
+      },
+      "forest": {
+        "average_precision": 0.23815197685851172,
+        "brier": 0.07667160795415733
+      }
+    },
+    {
+      "sample": "93300575_001_002",
+      "uid": "93300575",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 608,
+      "new_scored": 608,
+      "scored_pixels": 9412,
+      "distance_only": {
+        "average_precision": 0.15721060800260345,
+        "brier": 0.05781690628029016
+      },
+      "forest": {
+        "average_precision": 0.20778976706249974,
+        "brier": 0.05780077136003216
+      }
+    },
+    {
+      "sample": "93299697_001_002",
+      "uid": "93299697",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 25,
+      "new_scored": 25,
+      "scored_pixels": 9761,
+      "distance_only": {
+        "average_precision": 0.10349190943784531,
+        "brier": 0.014642713158130998
+      },
+      "forest": {
+        "average_precision": 0.21438890771495056,
+        "brier": 0.010958443091338692
+      }
+    },
+    {
+      "sample": "93119447_000_001",
+      "uid": "93119447",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 2527,
+      "new_scored": 1366,
+      "scored_pixels": 14308,
+      "distance_only": {
+        "average_precision": 0.19555057722580022,
+        "brier": 0.08416265742461666
+      },
+      "forest": {
+        "average_precision": 0.20271628710869127,
+        "brier": 0.08333481141195474
+      }
+    },
+    {
+      "sample": "93114902_000_001",
+      "uid": "93114902",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1617,
+      "new_scored": 1617,
+      "scored_pixels": 9016,
+      "distance_only": {
+        "average_precision": 0.4010147816906121,
+        "brier": 0.14009605901852495
+      },
+      "forest": {
+        "average_precision": 0.4250758747862007,
+        "brier": 0.13931567927479538
+      }
+    },
+    {
+      "sample": "93114899_000_001",
+      "uid": "93114899",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 3329,
+      "new_scored": 3329,
+      "scored_pixels": 21212,
+      "distance_only": {
+        "average_precision": 0.5349982645468384,
+        "brier": 0.10864742974567952
+      },
+      "forest": {
+        "average_precision": 0.5488464310726575,
+        "brier": 0.10550774011930131
+      }
+    },
+    {
+      "sample": "93024015_001_002",
+      "uid": "93024015",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 6613,
+      "new_scored": 5574,
+      "scored_pixels": 22828,
+      "distance_only": {
+        "average_precision": 0.5152321425106658,
+        "brier": 0.18196211262624992
+      },
+      "forest": {
+        "average_precision": 0.5077298413803977,
+        "brier": 0.1922158453886648
+      }
+    },
+    {
+      "sample": "92979820_000_001",
+      "uid": "92979820",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 9,
+      "new_scored": 9,
+      "scored_pixels": 8295,
+      "distance_only": {
+        "average_precision": 0.10588972431077695,
+        "brier": 0.012562710397898053
+      },
+      "forest": {
+        "average_precision": 0.07942665424934929,
+        "brier": 0.015157491890099998
+      }
+    },
+    {
+      "sample": "92968654_002_003",
+      "uid": "92968654",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1139,
+      "new_scored": 1139,
+      "scored_pixels": 20489,
+      "distance_only": {
+        "average_precision": 0.18718162187370585,
+        "brier": 0.05008971817121951
+      },
+      "forest": {
+        "average_precision": 0.176467761559259,
+        "brier": 0.049724939828651345
+      }
+    },
+    {
+      "sample": "92967424_000_001",
+      "uid": "92967424",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 837,
+      "new_scored": 837,
+      "scored_pixels": 13835,
+      "distance_only": {
+        "average_precision": 0.14533928804487523,
+        "brier": 0.057983613527987476
+      },
+      "forest": {
+        "average_precision": 0.1329396694962034,
+        "brier": 0.06686364313081974
+      }
+    },
+    {
+      "sample": "92965319_001_002",
+      "uid": "92965319",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 369,
+      "new_scored": 369,
+      "scored_pixels": 25100,
+      "distance_only": {
+        "average_precision": 0.08551565801593392,
+        "brier": 0.023971664587995847
+      },
+      "forest": {
+        "average_precision": 0.04181145644927533,
+        "brier": 0.025505265349498436
+      }
+    },
+    {
+      "sample": "92965229_001_002",
+      "uid": "92965229",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 1,
+      "new_total": 4161,
+      "new_scored": 4161,
+      "scored_pixels": 34198,
+      "distance_only": {
+        "average_precision": 0.2559654224803181,
+        "brier": 0.09939002332780403
+      },
+      "forest": {
+        "average_precision": 0.1862675156825812,
+        "brier": 0.10744986645153382
+      }
+    },
+    {
+      "sample": "92960535_000_001",
+      "uid": "92960535",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 4619,
+      "new_scored": 1106,
+      "scored_pixels": 33458,
+      "distance_only": {
+        "average_precision": 0.03759629476895665,
+        "brier": 0.04309905798196029
+      },
+      "forest": {
+        "average_precision": 0.04023068469061892,
+        "brier": 0.04384191897723005
+      }
+    },
+    {
+      "sample": "92929386_002_003",
+      "uid": "92929386",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 40,
+      "new_scored": 40,
+      "scored_pixels": 11040,
+      "distance_only": {
+        "average_precision": 0.13144141673312326,
+        "brier": 0.016008471082009198
+      },
+      "forest": {
+        "average_precision": 0.045128676065576905,
+        "brier": 0.013717471700001685
+      }
+    },
+    {
+      "sample": "92921330_000_001",
+      "uid": "92921330",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 70,
+      "new_scored": 70,
+      "scored_pixels": 11612,
+      "distance_only": {
+        "average_precision": 0.1579952155979154,
+        "brier": 0.017329107752613867
+      },
+      "forest": {
+        "average_precision": 0.0996887259285823,
+        "brier": 0.0118725055098945
+      }
+    },
+    {
+      "sample": "92921329_001_002",
+      "uid": "92921329",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 152,
+      "new_scored": 152,
+      "scored_pixels": 14013,
+      "distance_only": {
+        "average_precision": 0.13305630851372666,
+        "brier": 0.020913866638207955
+      },
+      "forest": {
+        "average_precision": 0.18921879537294148,
+        "brier": 0.024379730928152366
+      }
+    },
+    {
+      "sample": "92909937_000_001",
+      "uid": "92909937",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1292,
+      "new_scored": 1056,
+      "scored_pixels": 9279,
+      "distance_only": {
+        "average_precision": 0.18976283574854177,
+        "brier": 0.10009394921999212
+      },
+      "forest": {
+        "average_precision": 0.1374791150714303,
+        "brier": 0.10385330762412309
+      }
+    },
+    {
+      "sample": "92909270_000_001",
+      "uid": "92909270",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 2401,
+      "new_scored": 1235,
+      "scored_pixels": 7714,
+      "distance_only": {
+        "average_precision": 0.4226028907154757,
+        "brier": 0.1263454241414054
+      },
+      "forest": {
+        "average_precision": 0.270932387244996,
+        "brier": 0.13005509633458387
+      }
+    },
+    {
+      "sample": "92905383_000_001",
+      "uid": "92905383",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1040,
+      "new_scored": 1040,
+      "scored_pixels": 17247,
+      "distance_only": {
+        "average_precision": 0.18025997798340296,
+        "brier": 0.05544178090496339
+      },
+      "forest": {
+        "average_precision": 0.2209771126344309,
+        "brier": 0.05378525117776671
+      }
+    },
+    {
+      "sample": "92863130_000_001",
+      "uid": "92863130",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 1546,
+      "new_scored": 1546,
+      "scored_pixels": 10170,
+      "distance_only": {
+        "average_precision": 0.4963318764280219,
+        "brier": 0.11132997626897878
+      },
+      "forest": {
+        "average_precision": 0.5606300791753203,
+        "brier": 0.11100236751724255
+      }
+    },
+    {
+      "sample": "92861174_000_001",
+      "uid": "92861174",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 712,
+      "new_scored": 712,
+      "scored_pixels": 12191,
+      "distance_only": {
+        "average_precision": 0.21390752243976924,
+        "brier": 0.05243132701381486
+      },
+      "forest": {
+        "average_precision": 0.19571315813865933,
+        "brier": 0.05211684362992585
+      }
+    },
+    {
+      "sample": "92803379_000_001",
+      "uid": "92803379",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 329,
+      "new_scored": 329,
+      "scored_pixels": 9764,
+      "distance_only": {
+        "average_precision": 0.3223078799328351,
+        "brier": 0.02986482098689679
+      },
+      "forest": {
+        "average_precision": 0.21802866784025013,
+        "brier": 0.031501456145568214
+      }
+    },
+    {
+      "sample": "92802151_003_004",
+      "uid": "92802151",
+      "pixel_metres": 23.4375,
+      "removed_pixels": 0,
+      "new_total": 693,
+      "new_scored": 693,
+      "scored_pixels": 23051,
+      "distance_only": {
+        "average_precision": 0.212432578304823,
+        "brier": 0.03265087917657132
+      },
+      "forest": {
+        "average_precision": 0.206266703487515,
+        "brier": 0.033725650049471576
+      }
+    }
+  ]
+}
