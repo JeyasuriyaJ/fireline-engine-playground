@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireline | Engine playground</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101817;color:#eef3ec}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,select,input{border:1px solid #42554d;border-radius:6px;background:#192723;color:#f2f6f2;padding:8px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:#c4df83}button:disabled{opacity:.45;cursor:not-allowed}
+header{padding:20px 28px;border-bottom:1px solid #31413a;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:20px;margin:0}header p{margin:5px 0 0;color:#a8bbb0;font-size:13px}.badge{color:#c7db8e;border:1px solid #526647;border-radius:20px;padding:5px 10px;font-size:12px;white-space:nowrap}
+main{max-width:1500px;margin:auto;display:grid;grid-template-columns:300px minmax(390px,1fr) 260px;gap:18px;padding:20px}
+.panel{background:#17231f;border:1px solid #34463d;border-radius:10px;padding:16px;align-self:start}
+h2{font-size:14px;color:#dce9d9;margin:0 0 14px}label{display:block;color:#b9c9be;font-size:12px;margin:12px 0 5px}
+input,select{width:100%}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.buttons button{flex:1;min-width:65px}
+.primary{background:#c1d982;color:#172016;border-color:#c1d982;font-weight:700}.subtle{font-size:12px;color:#aebfb4;line-height:1.45;margin:10px 0}
+.canvas-panel{min-width:0}.canvas-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.canvas-head h2{margin:0}.canvas-head span{font-size:12px;color:#b7c8bd}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;cursor:crosshair;border:1px solid #53665a;background:#21382d}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;font-size:12px;color:#c7d6ca}.legend span{display:flex;align-items:center;gap:6px}.swatch{width:11px;height:11px;border-radius:2px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:#203029;padding:10px;border-radius:7px}.metric small{display:block;font-size:11px;color:#b4c5b7}.metric strong{font-size:19px;display:block;margin-top:4px}
+#message{min-height:38px;color:#d6e7c9;font-size:13px;line-height:1.4}.error{color:#ff9f8c!important}.divider{border:0;border-top:1px solid #34463d;margin:17px 0}
+@media(max-width:1000px){main{grid-template-columns:280px 1fr}.right{grid-column:1/-1}.metrics{grid-template-columns:repeat(4,1fr)}}@media(max-width:700px){header{padding:16px}main{display:flex;flex-direction:column;padding:12px}.panel{width:100%}.metrics{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div><h1>Fireline engine playground</h1><p>Interactive engineering checks using the simulation API</p></div><span class="badge">Synthetic scenarios</span></header>
+<main>
+<section class="panel">
+<h2>Scenario setup</h2>
+<label for="preset">Synthetic preset</label><select id="preset"><option value="synthetic_flat">Flat forest</option><option value="synthetic_ridge">Ridge and barrier</option></select>
+<div class="row"><div><label for="seed">Random seed</label><input id="seed" type="number" min="0" max="999999999" step="1" value="7"></div><div><label for="duration">Duration · steps</label><input id="duration" type="number" min="1" max="10000" step="1" value="36"></div></div>
+<label for="moisture">Fuel moisture · 0 to 1</label><input id="moisture" type="number" min="0" max="1" step="0.05" value="0.25">
+<p class="subtle">Click the grid to add or remove ignition points before creating a run. Setup and moisture apply when you create a new run.</p>
+<div class="buttons"><button id="create" class="primary">Create run</button><button id="setup">New setup</button></div>
+<hr class="divider">
+<h2>Weather</h2>
+<div class="row"><div><label for="wind">Wind · m/s</label><input id="wind" type="number" min="0" max="100" step="0.5" value="4"></div><div><label for="direction">Wind from · degrees</label><input id="direction" type="number" min="0" max="359" step="1" value="270"></div></div>
+<div class="row"><div><label for="temperature">Temperature · °C</label><input id="temperature" type="number" min="-100" max="100" step="1" value="28"></div><div><label for="humidity">Humidity · %</label><input id="humidity" type="number" min="0" max="100" step="1" value="40"></div></div>
+<div class="buttons"><button id="weather">Apply weather now</button></div>
+<p class="subtle">Wind direction is where wind comes from. Weather applies to the next step. Reset restores the weather used to create the run.</p>
+</section>
+<section class="panel canvas-panel">
+<div class="canvas-head"><h2>Forest grid</h2><span id="selection">Ignition points · [32, 32]</span></div>
+<canvas id="grid" width="640" height="640" aria-label="64 by 64 forest grid. Click a cell to select an ignition or action target."></canvas>
+<div class="legend">
+<span><i class="swatch" style="background:#476f4f"></i>Unburned</span><span><i class="swatch" style="background:#f27449"></i>Burning</span><span><i class="swatch" style="background:#454848"></i>Burned</span><span><i class="swatch" style="background:#65b7c1"></i>Contained</span><span><i class="swatch" style="background:#a1a499"></i>Non-burnable</span><span><i class="swatch" style="background:#fff"></i>Unit</span>
+</div>
+<div class="row"><div><label for="cell-row">Cell row · 0 to 63</label><input id="cell-row" type="number" min="0" max="63" step="1" value="32"></div><div><label for="cell-column">Cell column · 0 to 63</label><input id="cell-column" type="number" min="0" max="63" step="1" value="32"></div></div>
+<div class="buttons"><button id="select-cell">Select cell</button></div>
+<div class="buttons"><button id="start" class="primary">Start</button><button id="pause">Pause</button><button id="step">Step</button><button id="reset">Reset</button></div>
+<p id="message" role="status" aria-live="polite">Loading synthetic preset…</p>
+</section>
+<section class="panel right">
+<h2>Live metrics</h2>
+<div class="metrics"><div class="metric"><small>Burned area</small><strong id="burned">—</strong></div><div class="metric"><small>Active fire</small><strong id="active">—</strong></div><div class="metric"><small>Elapsed</small><strong id="elapsed">—</strong></div><div class="metric"><small>Onboard resource</small><strong id="resource">—</strong></div></div>
+<p class="subtle" id="status">Status · no run</p><p class="subtle" id="depot">Depot · —</p>
+<hr class="divider">
+<h2>Manual intervention</h2>
+<label for="agent">Unit</label><select id="agent"><option value="1">Unit 1</option></select>
+<label for="action">Action</label><select id="action"><option value="suppress">Suppress</option><option value="move">Move</option><option value="refill">Refill</option><option value="wait">Wait</option></select>
+<label for="amount">Suppression amount</label><input id="amount" type="number" min="0.01" step="1" value="1">
+<p class="subtle">Pause, choose an action and click a target cell. Apply advances one step. Move is orthogonal. Refill and wait target the unit's current cell.</p>
+<div class="buttons"><button id="apply">Apply action + step</button></div>
+<p class="subtle" id="timers">Temporary holds · none</p>
+</section>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const el = Object.fromEntries(["preset","seed","duration","moisture","wind","direction","temperature","humidity","create","setup","weather","grid","selection","cell-row","cell-column","select-cell","start","pause","step","reset","message","burned","active","elapsed","resource","status","depot","agent","action","amount","apply","timers"].map(id => [id, byId(id)]));
+const ctx = el.grid.getContext("2d");
+const colors = ["#476f4f","#f27449","#454848","#65b7c1","#a1a499"];
+let fixture = null, run = null, ignitions = [[32,32]], target = null, running = false, busy = false, timer = null;
+
+function message(text, error = false) {
+  el.message.textContent = text;
+  el.message.classList.toggle("error", error);
+}
+async function request(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)
+  });
+  let data;
+  try { data = await response.json(); } catch { throw new Error("The server returned an unreadable response."); }
+  if (!response.ok) {
+    const detail = data.detail;
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+  }
+  return data;
+}
+function number(input, name, min, max, integer = false) {
+  if (input.value.trim() === "") throw new Error(name + " is required.");
+  const value = Number(input.value);
+  if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value)))
+    throw new Error(name + " must be " + (integer ? "a whole number" : "a number") + " from " + min + " to " + max + ".");
+  return value;
+}
+function weather() {
+  return {
+    wind_speed_mps: number(el.wind, "Wind speed", 0, 100),
+    wind_direction_deg: number(el.direction, "Wind direction", 0, 359),
+    temperature_c: number(el.temperature, "Temperature", -100, 100),
+    humidity_pct: number(el.humidity, "Humidity", 0, 100)
+  };
+}
+function stop() { running = false; clearTimeout(timer); controls(); }
+function controls() {
+  const active = !!run && run.state.metrics.status === "running";
+  el.start.disabled = busy || running;
+  el.pause.disabled = !running;
+  el.step.disabled = busy || running;
+  el.reset.disabled = busy || running || !run;
+  el.create.disabled = busy || running || !fixture;
+  el.setup.disabled = busy || running || !fixture;
+  el.preset.disabled = busy || running;
+  el["select-cell"].disabled = busy || running || !fixture;
+  el.weather.disabled = busy || running || !active;
+  el.apply.disabled = busy || running || !active || !target;
+}
+function render() {
+  if (!fixture) return;
+  const state = run && run.state;
+  const cells = state ? state.cell_states : fixture.processed_dataset.environment.burnable_mask.map(row => row.map(value => value ? 0 : 4));
+  for (let r = 0; r < 64; r++) for (let c = 0; c < 64; c++) {
+    ctx.fillStyle = colors[cells[r][c]];
+    ctx.fillRect(c * 10, r * 10, 10, 10);
+  }
+  if (state) {
+    for (const agent of state.agents) {
+      ctx.fillStyle = "#fff"; ctx.beginPath();
+      ctx.arc(agent.position[1] * 10 + 5, agent.position[0] * 10 + 5, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    for (const [r,c] of ignitions) {
+      ctx.strokeStyle = "#fff5cc"; ctx.lineWidth = 2; ctx.strokeRect(c * 10 + 1, r * 10 + 1, 8, 8);
+    }
+  }
+  if (target && state) {
+    ctx.strokeStyle = "#fff5cc"; ctx.lineWidth = 2; ctx.strokeRect(target[1] * 10 + 1, target[0] * 10 + 1, 8, 8);
+  }
+  el.selection.textContent = state ? (target ? "Target · [" + target.join(", ") + "]" : "Select an action target") : "Ignition points · " + ignitions.map(point => "[" + point.join(", ") + "]").join(", ");
+  if (!state) {
+    for (const id of ["burned","active","elapsed","resource"]) el[id].textContent = "—";
+    el.status.textContent = "Status · no run"; el.depot.textContent = "Depot · —"; el.timers.textContent = "Temporary holds · none";
+  } else {
+    el.burned.textContent = state.metrics.total_unique_burned_ha + " ha";
+    el.active.textContent = state.metrics.active_fire_ha + " ha";
+    el.elapsed.textContent = state.elapsed_minutes + " min";
+    el.resource.textContent = String(state.metrics.remaining_resources);
+    el.status.textContent = "Status · " + state.metrics.status.replace("_"," ") + (state.metrics.containment_time_minutes == null ? "" : " at " + state.metrics.containment_time_minutes + " min");
+    el.depot.textContent = "Depot · " + (state.refill_depots.length ? state.refill_depots.map(d => "[" + d.position.join(", ") + "] " + d.remaining_stock).join(" | ") : "none");
+    el.timers.textContent = "Temporary holds · " + (state.containment_timers.length ? state.containment_timers.map(t => "[" + t.position.join(", ") + "] " + t.remaining_steps + " step(s), held intensity " + t.held_fire_intensity).join(" | ") : "none");
+    const prior = el.agent.value;
+    el.agent.replaceChildren(...state.agents.map(agent => {
+      const option = document.createElement("option"); option.value = agent.agent_id; option.textContent = "Unit " + agent.agent_id + " · [" + agent.position.join(", ") + "]"; return option;
+    }));
+    if ([...el.agent.options].some(option => option.value === prior)) el.agent.value = prior;
+  }
+  controls();
+}
+async function guarded(work) {
+  if (busy) return;
+  busy = true; controls();
+  try { await work(); } catch (error) { stop(); message(error.message, true); }
+  finally { busy = false; controls(); }
+}
+async function loadPreset() {
+  stop();
+  fixture = await request("/api/playground/presets/" + encodeURIComponent(el.preset.value));
+  run = null; target = null; ignitions = [[32,32]]; render();
+  message("Choose ignition points, configure conditions, then create a run.");
+}
+async function createRun() {
+  if (!fixture) throw new Error("Preset is still loading.");
+  if (!ignitions.length) throw new Error("Select at least one ignition point.");
+  const moisture = number(el.moisture, "Fuel moisture", 0, 1);
+  const dataset = structuredClone(fixture.processed_dataset);
+  dataset.environment.fuel_moisture = dataset.environment.fuel_moisture.map(row => row.map(() => moisture));
+  Object.assign(dataset.environment, weather());
+  const body = {
+    scenario_id: el.preset.value, processed_dataset: dataset,
+    ignition_points: ignitions, duration_steps: number(el.duration, "Duration", 1, 10000, true),
+    seed: number(el.seed, "Seed", 0, 999999999, true), strategy: "baseline",
+    agents: fixture.agents, refill_depots: fixture.refill_depots
+  };
+  run = await request("/api/simulations", body); target = null; render();
+  message("Run created. Step manually or start continuous playback.");
+}
+async function doStep(actions = []) {
+  if (!run) await createRun();
+  if (run.state.metrics.status !== "running") { stop(); message("Run ended. Reset or create another run."); return; }
+  run = await request("/api/simulations/" + run.simulation_id + "/step", {expected_step: run.state.step, actions});
+  render();
+  if (run.rejected_actions.length) message(run.rejected_actions.map(item => "Unit " + item.agent_id + ": " + item.reason).join("; "), true);
+  else message("Step " + run.state.step + " completed.");
+  if (run.state.metrics.status !== "running") { stop(); message("Run ended: " + run.state.metrics.status.replace("_"," ") + "."); }
+}
+async function play() {
+  if (!running || busy) return;
+  await guarded(() => doStep());
+  if (running) timer = setTimeout(play, 350);
+}
+function selectCell(row, column) {
+  el["cell-row"].value = row;
+  el["cell-column"].value = column;
+  if (!run) {
+    if (!fixture.processed_dataset.environment.burnable_mask[row][column]) { message("Choose a burnable ignition cell.", true); return; }
+    const index = ignitions.findIndex(point => point[0] === row && point[1] === column);
+    if (index >= 0) ignitions.splice(index,1); else ignitions.push([row,column]);
+  } else target = [row,column];
+  render();
+}
+el.grid.addEventListener("click", event => {
+  if (!fixture || busy || running) return;
+  const bounds = el.grid.getBoundingClientRect();
+  const row = Math.min(63, Math.max(0, Math.floor((event.clientY - bounds.top) / bounds.height * 64)));
+  const column = Math.min(63, Math.max(0, Math.floor((event.clientX - bounds.left) / bounds.width * 64)));
+  selectCell(row, column);
+});
+el["select-cell"].addEventListener("click", () => guarded(async () => {
+  selectCell(number(el["cell-row"], "Cell row", 0, 63, true), number(el["cell-column"], "Cell column", 0, 63, true));
+}));
+el.preset.addEventListener("change", () => guarded(loadPreset));
+el.create.addEventListener("click", () => guarded(createRun));
+el.setup.addEventListener("click", () => { stop(); run = null; target = null; render(); message("Select ignition points and create a new run."); });
+el.step.addEventListener("click", () => guarded(() => doStep()));
+el.start.addEventListener("click", () => { if (!busy && !running) { running = true; controls(); play(); } });
+el.pause.addEventListener("click", stop);
+el.reset.addEventListener("click", () => guarded(async () => {
+  stop(); run = await request("/api/simulations/" + run.simulation_id + "/reset", {});
+  const current = run.state.environment;
+  el.wind.value = current.wind_speed_mps; el.direction.value = current.wind_direction_deg;
+  el.temperature.value = current.temperature_c; el.humidity.value = current.humidity_pct;
+  target = null; render(); message("Reset restored the initial scenario and seed.");
+}));
+el.weather.addEventListener("click", () => guarded(async () => {
+  run = await request("/api/simulations/" + run.simulation_id + "/weather", {expected_step: run.state.step, weather: weather()});
+  render(); message("Weather updated for the next step.");
+}));
+el.apply.addEventListener("click", () => guarded(async () => {
+  if (!target) throw new Error("Select an action target on the grid.");
+  const type = el.action.value;
+  const action = {agent_id: Number(el.agent.value), action_type: type, target,
+    resource_amount: type === "suppress" ? number(el.amount, "Suppression amount", 0.01, 1000000) : 0,
+    reason: "Manual engineering playground"};
+  await doStep([action]);
+}));
+guarded(loadPreset);
+</script>
+</body>
+</html>
