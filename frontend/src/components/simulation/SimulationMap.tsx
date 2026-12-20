@@ -13,6 +13,10 @@ import {
   type SimulationState,
 } from '../../types/simulation';
 import { WindIndicator } from './WindIndicator';
+import { MapCompass } from './MapCompass';
+import { MiniMap } from './MiniMap';
+import { WORLD_HALF_SPAN } from './three/coords';
+import type { CameraFocusRequest } from './three/SceneControls';
 
 interface SimulationMapProps {
   simulation: SimulationState | null;
@@ -91,8 +95,21 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
   const [internalMode, setInternalMode] = useState<'3d' | '2d'>('3d');
   const [webglFailed, setWebglFailed] = useState(false);
   const [topDown, setTopDown] = useState(false);
+  const [isNightMode, setIsNightMode] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
+  const [focusTarget, setFocusTarget] = useState<CameraFocusRequest | null>(null);
+  const focusKeyRef = useRef(0);
   const activeMode: '3d' | '2d' = webglFailed ? '2d' : (renderMode ?? internalMode);
+  const focusCameraOnCell = useCallback((coord: CellCoord) => {
+    focusKeyRef.current += 1;
+    setFocusTarget({
+      x: coord[1] + 0.5 - WORLD_HALF_SPAN,
+      y: 1.5,
+      z: coord[0] + 0.5 - WORLD_HALF_SPAN,
+      key: focusKeyRef.current,
+    });
+    onSelectCell(coord);
+  }, [onSelectCell]);
   useEffect(() => {
     if (renderMode === '3d') setWebglFailed(false);
   }, [renderMode]);
@@ -117,8 +134,8 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
   }, [ignitionSelectMode, onAddOrToggleIgnition, onSelectCell]);
   const handleSelect3DAgent = useCallback((agent: AgentState) => {
     if (onSelectAgent) onSelectAgent(agent.position, agent.agent_id);
-    onSelectCell(agent.position);
-  }, [onSelectAgent, onSelectCell]);
+    focusCameraOnCell(agent.position);
+  }, [onSelectAgent, focusCameraOnCell]);
   const terrain = useMemo(() => simulation && forestMode && !overlays.riskHeatmap ? renderForest(simulation) : null, [simulation, forestMode, overlays.riskHeatmap]);
   const hotCells = useMemo(() => simulation?.cell_states.flatMap((row, r) =>
     row.flatMap((cell, c) => cell === CellState.BURNING ? [{r, c, intensity: simulation.fire_intensity[r][c]}] : [])) ?? [], [simulation]);
@@ -483,15 +500,29 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
         ctx.save();
         ctx.translate(cx, cy);
         if (moved && x < fromX) ctx.scale(-1, 1);
+        if (agent.status === 'unavailable') ctx.globalAlpha = 0.55;
         if (sprite) ctx.drawImage(sprite, -size/2, -size/2, size, size);
         ctx.restore();
+        if (agent.status === 'unavailable') {
+          ctx.save();
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - size * 0.42, cy - size * 0.42);
+          ctx.lineTo(cx + size * 0.42, cy + size * 0.42);
+          ctx.moveTo(cx + size * 0.42, cy - size * 0.42);
+          ctx.lineTo(cx - size * 0.42, cy + size * 0.42);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.font = '600 10px system-ui';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#101418';
-        ctx.strokeText(`F${agent.agent_id}`, cx, cy-size/2-2);
-        ctx.fillStyle = '#fff';
-        ctx.fillText(`F${agent.agent_id}`, cx, cy-size/2-2);
+        const tag = agent.status === 'unavailable' ? `F${agent.agent_id} ✕` : `F${agent.agent_id}`;
+        ctx.strokeText(tag, cx, cy-size/2-2);
+        ctx.fillStyle = agent.status === 'unavailable' ? '#FCA5A5' : '#fff';
+        ctx.fillText(tag, cx, cy-size/2-2);
         ctx.fillStyle = '#101418';
         ctx.fillRect(cx-size/2, cy+size/2+1, size, 4);
         ctx.fillStyle = AGENT_STATUS_FILL[agent.status];
@@ -626,6 +657,8 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
           zoom={zoom}
           resetSignal={resetSignal}
           topDown={topDown}
+          isNightMode={isNightMode}
+          focusTarget={focusTarget}
           compact={compact3D}
           fallback2D={canvas2D}
           onContextLost={() => setWebglFailed(true)}
@@ -636,10 +669,10 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
 
       {/* Optional top-left title badge */}
       {(title || badge) && (
-        <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-lg border border-fireline-border-strong bg-fireline-bg/90 px-2.5 py-1.5 backdrop-blur-sm">
-          {title && <span className="text-xs font-semibold text-fireline-text">{title}</span>}
+        <div className={`pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-130px)] items-center gap-2 rounded-lg border border-fireline-border-strong bg-fireline-bg/90 px-2.5 py-1.5 backdrop-blur-sm`}>
+          {title && <span className="truncate text-xs font-semibold text-fireline-text">{title}</span>}
           {badge && (
-            <span className="rounded bg-fireline-panel px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-fireline-muted">
+            <span className="shrink-0 rounded bg-fireline-card px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-fireline-risk">
               {badge}
             </span>
           )}
@@ -657,20 +690,36 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
         </div>
       )}
 
-      {/* Live coordinate readout */}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-md border border-fireline-border bg-fireline-bg/90 px-2.5 py-1 font-mono text-[11px] text-fireline-muted backdrop-blur-sm tabular-nums">
-        <span>{activeMode === '3d' ? '3D · 64×64' : '2D · 64×64'}</span>
-        <span className="text-fireline-border-strong">|</span>
-        <span>
-          {hoveredCell
-            ? `Hover [${hoveredCell[0]}, ${hoveredCell[1]}]`
-            : selectedCell
-              ? `Selected [${selectedCell[0]}, ${selectedCell[1]}]`
-              : activeMode === '3d'
-                ? 'Drag rotate · Right-drag pan · Scroll zoom'
-                : 'Scroll to zoom · Drag to pan'}
-        </span>
+      {/* Live coordinate readout + schematic compass */}
+      <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[calc(100%-160px)] items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 truncate rounded-md border border-fireline-border bg-fireline-bg/90 px-2.5 py-1 font-mono text-[11px] text-fireline-muted backdrop-blur-sm tabular-nums">
+          <span className="shrink-0">{activeMode === '3d' ? '3D · 64×64' : '2D · 64×64'}</span>
+          {!compact3D && <span className="text-fireline-border-strong">|</span>}
+          {!compact3D && (
+            <span className="truncate">
+              {hoveredCell
+                ? `Sector [${hoveredCell[0]}, ${hoveredCell[1]}]`
+                : selectedCell
+                  ? `Selected [${selectedCell[0]}, ${selectedCell[1]}]`
+                  : activeMode === '3d'
+                    ? 'Drag rotate · Right-drag pan · Scroll zoom'
+                    : 'Scroll zoom · Drag pan'}
+            </span>
+          )}
+        </div>
+        {!compact3D && <MapCompass />}
       </div>
+
+      {/* Tactical Mini-Map (primary 3D viewport) */}
+      {!compact3D && activeMode === '3d' && simulation && (
+        <div className="absolute bottom-12 left-3">
+          <MiniMap
+            simulation={simulation}
+            selectedCell={selectedCell}
+            onSelectCoord={focusCameraOnCell}
+          />
+        </div>
+      )}
 
       {/* View mode & camera controls */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-md border border-fireline-border-strong bg-fireline-bg/90 p-1 text-[10px] font-semibold backdrop-blur-sm">
@@ -694,6 +743,14 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
         )}
         {activeMode === '3d' && (
           <>
+            <button
+              type="button"
+              onClick={() => setIsNightMode((v) => !v)}
+              className={`rounded border border-fireline-border px-2 py-0.5 ${isNightMode ? 'bg-amber-500/20 text-amber-200' : 'text-fireline-muted hover:text-fireline-text'}`}
+              title="Toggle visual Day/Night lighting (does not alter simulation physics)"
+            >
+              {isNightMode ? 'Day' : 'Night'}
+            </button>
             <button
               type="button"
               onClick={() => setTopDown((v) => !v)}

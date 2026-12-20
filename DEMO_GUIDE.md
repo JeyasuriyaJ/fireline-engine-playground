@@ -26,3 +26,10 @@ Selected demonstration scenarios based on **actual measured simulation evidence*
 2. **Comparison (75 s):** Open **Comparison** → **Run Comparison** → scrub synchronized playback → contrast **LEFT (Conventional Reactive)** vs **RIGHT (FIRELINE Predictive & Coordinated)** → highlight the 6-card scorecard (green improvements & red regressions both visible!) and crew decision callouts (`Wetlines` vs `Direct`).
 3. **Data & AI (45 s):** Open **Data & AI** tab → show the honest organiser-dataset banner, raw preprocessing audit stats (`1027 → 4096` cells, cleaning, unit conversion, resampling notes, SHA-256 digest), run-level disjoint ML benchmark (`logistic_regression` vs `random_forest` vs `gradient_boosting` vs exact `engine_heuristic` oracle), feature importances, and known limitations.
 4. **Offline Check (15 s):** Mention zero external CDN/API dependencies and verified `--no-index` local `wheelhouse/` install.
+
+
+## 12th-Hour Wind Shift Demonstration
+1. Click **Emergency Replanning** in the left sidebar.
+2. Keep defaults (Step `5`, Wind `90°` at `8.5 m/s`, Failed Unit `F2`, Secondary Ignition `[22, 44]`) or customise parameters.
+3. Click **Compare Original vs Adaptive** to run the fair Snapshot & Fork evaluation and review before/after wind, `Unit F2 Offline`, red `X` markers in 3D/2D, measured replanning latency (`~111 ms`), honest post-disruption KPIs, emergency event log, and dynamic crew reassignments.
+4. See [WIND_SHIFT_CHALLENGE.md](WIND_SHIFT_CHALLENGE.md) for the full 6-seed benchmark (including honest regressions on seeds `9` and `10`).

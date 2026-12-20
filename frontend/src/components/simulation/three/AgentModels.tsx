@@ -72,11 +72,12 @@ const FirefighterUnit3D: React.FC<{
   const x = ac + 0.5 - WORLD_HALF_SPAN;
   const z = ar + 0.5 - WORLD_HALF_SPAN;
   const groundY = sampleHeightAtXZ(x, z, heightField);
+  const isFailed = agent.status === 'unavailable';
   const statusColor = STATUS_COLOR[agent.status];
   const yaw = agent.target ? Math.atan2(agent.target[1] - ac, agent.target[0] - ar) : 0;
 
   const suppressTo = useMemo<[number, number, number] | null>(() => {
-    if (agent.last_action?.action_type !== 'suppress') return null;
+    if (isFailed || agent.last_action?.action_type !== 'suppress') return null;
     const [tr, tc] = agent.last_action.target;
     const tx = tc + 0.5 - WORLD_HALF_SPAN;
     const tz = tr + 0.5 - WORLD_HALF_SPAN;
@@ -123,11 +124,11 @@ const FirefighterUnit3D: React.FC<{
           {/* High-vis turnout coat with reflective stripe */}
           <mesh position={[0, 0.72, 0]} castShadow>
             <boxGeometry args={[0.52, 0.56, 0.34]} />
-            <meshStandardMaterial color="#F97316" roughness={0.55} />
+            <meshStandardMaterial color={isFailed ? '#475569' : '#F97316'} roughness={0.55} />
           </mesh>
           <mesh position={[0, 0.64, 0]}>
             <boxGeometry args={[0.54, 0.08, 0.36]} />
-            <meshStandardMaterial color="#FDE047" emissive="#FACC15" emissiveIntensity={0.28} />
+            <meshStandardMaterial color={isFailed ? '#EF4444' : '#FDE047'} emissive={isFailed ? '#EF4444' : '#FACC15'} emissiveIntensity={isFailed ? 0.8 : 0.28} />
           </mesh>
           {/* SCBA air tank backpack */}
           <mesh position={[0, 0.74, -0.24]} castShadow>
@@ -141,8 +142,20 @@ const FirefighterUnit3D: React.FC<{
           </mesh>
           <mesh position={[0, 1.24, -0.02]} castShadow>
             <cylinderGeometry args={[0.2, 0.27, 0.17, 10]} />
-            <meshStandardMaterial color="#DC2626" roughness={0.35} metalness={0.15} />
+            <meshStandardMaterial color={isFailed ? '#64748B' : '#DC2626'} roughness={0.35} metalness={0.15} />
           </mesh>
+          {isFailed && (
+            <group position={[0, 1.72, 0]}>
+              <mesh rotation={[0, 0, Math.PI / 4]}>
+                <boxGeometry args={[0.72, 0.14, 0.14]} />
+                <meshStandardMaterial color="#EF4444" emissive="#EF4444" emissiveIntensity={1.4} />
+              </mesh>
+              <mesh rotation={[0, 0, -Math.PI / 4]}>
+                <boxGeometry args={[0.72, 0.14, 0.14]} />
+                <meshStandardMaterial color="#EF4444" emissive="#EF4444" emissiveIntensity={1.4} />
+              </mesh>
+            </group>
+          )}
           {/* Compact nozzle / hose held forward */}
           <mesh position={[0.3, 0.68, 0.28]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.045, 0.055, 0.42, 6]} />
@@ -166,7 +179,11 @@ const FirefighterUnit3D: React.FC<{
               }}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: statusColor }} />
-              {isSelected ? `F${agent.agent_id} · ${agent.remaining_resources}/${agent.max_resources}` : `F${agent.agent_id}`}
+              {isFailed
+                ? `F${agent.agent_id} · FAILED`
+                : isSelected
+                  ? `F${agent.agent_id} · ${agent.remaining_resources}/${agent.max_resources}`
+                  : `F${agent.agent_id}`}
             </div>
             {isSelected && (
               <div className="w-40 rounded-lg border border-cyan-400/60 bg-[#0B1210]/95 p-1.5 text-left text-[9px] text-[#F1F5F2] shadow-xl">

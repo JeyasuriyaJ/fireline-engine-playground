@@ -146,30 +146,37 @@ export const TerrainMesh: React.FC<TerrainMeshProps> = ({
 
   useEffect(() => () => skirtGeometry.dispose(), [skirtGeometry]);
 
-  const gridGeometry = useMemo(() => {
-    if (!showGridLines) return null;
-    const pts: number[] = [];
+  const { minorGridGeometry, majorGridGeometry } = useMemo(() => {
+    if (!showGridLines) {
+      return { minorGridGeometry: null, majorGridGeometry: null };
+    }
+    const minorPts: number[] = [];
+    const majorPts: number[] = [];
     const yOff = 0.05;
     for (let r = 0; r <= GRID_ROWS; r++) {
       const z = r - WORLD_HALF_SPAN;
+      const target = r % 8 === 0 ? majorPts : minorPts;
       for (let c = 0; c < GRID_COLS; c++) {
         const x0 = c - WORLD_HALF_SPAN;
-        pts.push(x0, sampleHeightAtXZ(x0, z, heightField) + yOff, z, x0 + 1, sampleHeightAtXZ(x0 + 1, z, heightField) + yOff, z);
+        target.push(x0, sampleHeightAtXZ(x0, z, heightField) + yOff, z, x0 + 1, sampleHeightAtXZ(x0 + 1, z, heightField) + yOff, z);
       }
     }
     for (let c = 0; c <= GRID_COLS; c++) {
       const x = c - WORLD_HALF_SPAN;
+      const target = c % 8 === 0 ? majorPts : minorPts;
       for (let r = 0; r < GRID_ROWS; r++) {
         const z0 = r - WORLD_HALF_SPAN;
-        pts.push(x, sampleHeightAtXZ(x, z0, heightField) + yOff, z0, x, sampleHeightAtXZ(x, z0 + 1, heightField) + yOff, z0 + 1);
+        target.push(x, sampleHeightAtXZ(x, z0, heightField) + yOff, z0, x, sampleHeightAtXZ(x, z0 + 1, heightField) + yOff, z0 + 1);
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    return geo;
+    const minorGeo = new THREE.BufferGeometry();
+    minorGeo.setAttribute('position', new THREE.Float32BufferAttribute(minorPts, 3));
+    const majorGeo = new THREE.BufferGeometry();
+    majorGeo.setAttribute('position', new THREE.Float32BufferAttribute(majorPts, 3));
+    return { minorGridGeometry: minorGeo, majorGridGeometry: majorGeo };
   }, [heightField, showGridLines]);
 
-  useEffect(() => () => gridGeometry?.dispose(), [gridGeometry]);
+  useEffect(() => () => { minorGridGeometry?.dispose(); majorGridGeometry?.dispose(); }, [minorGridGeometry, majorGridGeometry]);
 
   const selectedGeo = useMemo(
     () => (selectedCell ? buildCellHighlightGeometry(selectedCell[0], selectedCell[1], heightField, 0.14) : null),
@@ -206,9 +213,14 @@ export const TerrainMesh: React.FC<TerrainMeshProps> = ({
         <planeGeometry args={[GRID_COLS, GRID_ROWS]} />
         <meshBasicMaterial color="#1A1512" />
       </mesh>
-      {gridGeometry && (
-        <lineSegments geometry={gridGeometry}>
-          <lineBasicMaterial color="#D8DDD6" transparent opacity={0.18} />
+      {minorGridGeometry && (
+        <lineSegments geometry={minorGridGeometry}>
+          <lineBasicMaterial color="#D8DDD6" transparent opacity={0.14} />
+        </lineSegments>
+      )}
+      {majorGridGeometry && (
+        <lineSegments geometry={majorGridGeometry}>
+          <lineBasicMaterial color="#E6ECE4" transparent opacity={0.38} />
         </lineSegments>
       )}
       {selectedGeo && (

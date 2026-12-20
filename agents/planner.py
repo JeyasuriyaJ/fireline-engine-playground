@@ -238,7 +238,7 @@ def _build_candidates(state, risk, fires, vuln):
     return candidates, live_fires, dying_fires | mopup_fires
 
 
-def _team_assignments(state, risk, ready_agents, fires, vuln, last_targets):
+def _team_assignments(state, risk, ready_agents, fires, vuln, last_targets, multi_front=False):
     cells = state.cell_states
     intensity = state.fire_intensity
     env = state.environment
@@ -252,6 +252,29 @@ def _team_assignments(state, risk, ready_agents, fires, vuln, last_targets):
     candidates, _, burnout_fires = _build_candidates(state, risk, fires, vuln)
     if not candidates or not ready_agents:
         return {}, burnout_fires
+
+    target_front = {}
+    front_count = 0
+    if multi_front and fires:
+        visited = set()
+        for fcell in sorted(fires):
+            if fcell in visited:
+                continue
+            front_count += 1
+            stack = [fcell]
+            visited.add(fcell)
+            comp = []
+            while stack:
+                cur = stack.pop()
+                comp.append(cur)
+                for n in neighbours8(cur):
+                    if n in fires and n not in visited:
+                        visited.add(n)
+                        stack.append(n)
+            for cur in comp:
+                target_front[cur] = front_count
+                for n in neighbours8(cur):
+                    target_front.setdefault(n, front_count)
 
     pairs = []
     for agent in ready_agents:
@@ -277,13 +300,37 @@ def _team_assignments(state, risk, ready_agents, fires, vuln, last_targets):
     assignments = {}
     claimed_targets = set()
     held_immediately = set()
-    for _, _, target, agent_id, path, kind, meta, end_hazard in sorted(pairs):
+    covered_fronts = set()
+    remaining = sorted(pairs)
+    while remaining:
+        # In multi-front mode, give uncovered active fronts priority once the first front is covered.
+        best_idx = 0
+        if multi_front and front_count >= 2 and covered_fronts and len(assignments) < len(ready_agents):
+            best_score = float("inf")
+            for idx, item in enumerate(remaining):
+                score, _, target, agent_id, _, kind, meta, _ = item
+                if agent_id in assignments or target in claimed_targets:
+                    continue
+                if kind == "wetline" and all(src in held_immediately for src in meta):
+                    continue
+                fid = target_front.get(target)
+                adj_score = score * 1.45 if (fid is not None and fid not in covered_fronts) else score
+                if adj_score < best_score:
+                    best_score = adj_score
+                    best_idx = idx
+            if best_score == float("inf"):
+                break
+        item = remaining.pop(best_idx)
+        _, _, target, agent_id, path, kind, meta, end_hazard = item
         if agent_id in assignments or target in claimed_targets:
             continue
         if kind == "wetline" and all(src in held_immediately for src in meta):
             continue
         assignments[agent_id] = (target, path, kind, end_hazard)
         claimed_targets.add(target)
+        fid = target_front.get(target)
+        if fid is not None:
+            covered_fronts.add(fid)
         if kind == "suppress_burning" and len(path) == 1:
             held_immediately.add(target)
     return assignments, burnout_fires
@@ -370,7 +417,7 @@ def _retreat_step(cells, pos, hazard_fn):
     return best[1] if best is not None else None
 
 
-def build_planner(seed, strategy, vulnerability_map=None):
+def build_planner(seed, strategy, vulnerability_map=None, multi_front=False):
     strategy = Strategy(strategy)
     last_targets = {}
 
@@ -434,7 +481,7 @@ def build_planner(seed, strategy, vulnerability_map=None):
             a for a in sorted(agents, key=lambda a: a.agent_id)
             if a.available and not a.cooldown_steps_remaining and a.resource_remaining >= SUPPRESSION_COST
         ]
-        assignments, burnout_fires = _team_assignments(state, risk, ready, fires, vuln, last_targets)
+        assignments, burnout_fires = _team_assignments(state, risk, ready, fires, vuln, last_targets, multi_front=multi_front)
         reignitions = _reignition_targets(state, vuln, agents)
         reserved_reignitions = set()
         hazard_memo = {}
@@ -520,6 +567,84 @@ def build_planner(seed, strategy, vulnerability_map=None):
                 emit("wait", p, "No reachable high-value fire or wetline target")
         last_targets.clear()
         last_targets.update(new_targets)
+        return actions
+
+    return plan
+
+
+def build_original_frozen_planner(pre_targets):
+    """Fair post-disruption original strategy: retains feasible pre-disruption targets.
+
+    Follows identical safety, failed-agent, cooldown, capacity, and finite-depot
+    constraints. When a pre-disruption target is no longer burning or unreachable,
+    falls back cleanly to nearest-reachable-fire A*. Never weakens the baseline.
+    """
+    sticky = dict(pre_targets or {})
+
+    def plan(state, risk, agents, selected_strategy):
+        cells = state.cell_states
+        fires = {(r, c) for r in range(GRID_SIZE) for c in range(GRID_SIZE) if cells[r][c] == CellState.BURNING}
+        reserved = set()
+        stocks = {d.position: d.remaining_stock for d in state.refill_depots}
+        actions = []
+        for agent in sorted(agents, key=lambda a: a.agent_id):
+            p = agent.position
+
+            def emit(kind, target, reason, route=(), assigned_target=None):
+                actions.append(AgentAction(
+                    agent_id=agent.agent_id, action_type=kind,
+                    target=target, resource_amount=SUPPRESSION_COST if kind == "suppress" else 0,
+                    reason=reason, route=list(route), assigned_target=assigned_target,
+                ))
+
+            if not agent.available or agent.cooldown_steps_remaining:
+                emit("wait", p, "Unavailable or cooling down")
+                continue
+            if agent.resource_remaining < SUPPRESSION_COST:
+                depots = {q for q, stock in stocks.items() if stock > 0}
+                path = astar(cells, p, depots) if agent.resource_capacity >= SUPPRESSION_COST else None
+                if path and len(path) == 1:
+                    amount = min(REFILL_PER_STEP, stocks[p], agent.resource_capacity - agent.resource_remaining)
+                    stocks[p] -= amount
+                    emit("refill", p, "Refill from finite depot stock", path, p)
+                elif path:
+                    emit("move", path[1], "A* route to stocked depot", path, path[-1])
+                else:
+                    emit("wait", p, "No reachable stocked depot")
+                continue
+
+            # Keep pre-disruption target if still actively burning and reachable.
+            preferred = sticky.get(agent.agent_id)
+            if preferred in fires and preferred not in reserved:
+                pref_goals = _service_cells(cells, p, preferred)
+                pref_path = astar(cells, p, pref_goals)
+                if pref_path:
+                    reserved.add(preferred)
+                    emit(
+                        "suppress" if len(pref_path) == 1 else "move",
+                        preferred if len(pref_path) == 1 else pref_path[1],
+                        "Retaining pre-disruption assignment",
+                        pref_path, preferred,
+                    )
+                    continue
+
+            targets = fires - reserved
+            goals = {}
+            for target in sorted(targets):
+                for q in _service_cells(cells, p, target):
+                    goals.setdefault(q, []).append(target)
+            path = astar(cells, p, goals)
+            target = min(goals[path[-1]]) if path else None
+            if path:
+                reserved.add(target)
+                emit(
+                    "suppress" if len(path) == 1 else "move",
+                    target if len(path) == 1 else path[1],
+                    "Nearest reachable fire (original policy fallback)",
+                    path, target,
+                )
+            else:
+                emit("wait", p, "No reachable active fire; held fires may resume")
         return actions
 
     return plan

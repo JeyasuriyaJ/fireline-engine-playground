@@ -55,7 +55,7 @@ export const MapControls: React.FC<MapControlsProps> = ({
           type="button"
           onClick={() => onToggleOverlay('riskHeatmap')}
           disabled={!hasRiskMap}
-          title={hasRiskMap ? 'Toggle predictive risk heatmap (Member 2)' : 'No risk map provided'}
+          title={hasRiskMap ? 'Toggle predictive risk heatmap' : 'No risk map available'}
           className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
             overlays.riskHeatmap && hasRiskMap
               ? 'border-fireline-risk/60 bg-fireline-risk/15 text-fireline-risk'

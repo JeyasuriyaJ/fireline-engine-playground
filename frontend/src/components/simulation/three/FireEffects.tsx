@@ -10,7 +10,8 @@ export const FireEffects: React.FC<{
   simulation: SimulationState;
   heightField: HeightField3D;
   showIntensity: boolean;
-}> = ({ simulation, heightField, showIntensity }) => {
+  isNightMode?: boolean;
+}> = ({ simulation, heightField, showIntensity, isNightMode = false }) => {
   const { burning, contained, lightClusters } = useMemo(() => {
     const bList: BurnPoint[] = [];
     const cList: Array<{ x: number; y: number; z: number }> = [];
@@ -138,7 +139,14 @@ export const FireEffects: React.FC<{
   return (
     <group name="fire-and-containment-effects">
       {lightClusters.map((lc, idx) => (
-        <pointLight key={`fire-light-${idx}`} position={[lc.x, lc.y, lc.z]} color="#FF7A28" intensity={14 * lc.intensity} distance={14} decay={2} />
+        <pointLight
+          key={`fire-light-${idx}`}
+          position={[lc.x, lc.y, lc.z]}
+          color="#FF7A28"
+          intensity={(isNightMode ? 30 : 14) * lc.intensity}
+          distance={isNightMode ? 22 : 14}
+          decay={2}
+        />
       ))}
       {burning.length > 0 && (
         <group>
@@ -163,7 +171,7 @@ export const FireEffects: React.FC<{
       {smokeIndices.length > 0 && (
         <instancedMesh ref={smokeRef} args={[undefined, undefined, smokeIndices.length * 2]} renderOrder={3}>
           <dodecahedronGeometry args={[0.85, 0]} />
-          <meshStandardMaterial color="#CFD4D2" roughness={1} metalness={0} transparent opacity={0.26} depthWrite={false} />
+          <meshStandardMaterial color={isNightMode ? '#646E72' : '#CFD4D2'} roughness={1} metalness={0} transparent opacity={isNightMode ? 0.22 : 0.26} depthWrite={false} />
         </instancedMesh>
       )}
       {contained.length > 0 && (

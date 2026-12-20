@@ -325,9 +325,8 @@ export interface BackendConnectionStatus {
 }
 
 export type ActiveNavSection =
-  | 'overview'
-  | 'map'
-  | 'agents'
-  | 'charts'
+  | 'command'
   | 'comparison'
-  | 'integration';
+  | 'emergency'
+  | 'intelligence'
+  | 'analytics';

@@ -7,46 +7,44 @@
   body,
   #root {
     height: 100%;
-    background-color: #101418;
-    color: #f1f5f2;
+    background-color: #0b1015;
+    color: #f1f5f9;
   }
 
   * {
-    border-color: #303b46;
+    border-color: #24313f;
   }
 }
 
-/* Custom sleek dark scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #101418;
+  background: #0b1015;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #303b46;
+  background: #24313f;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #435260;
+  background: #334456;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Styled range inputs for emergency command controls */
 input[type='range'].fireline-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 5px;
   border-radius: 999px;
-  background: #101418;
-  border: 1px solid #303b46;
+  background: #0b1015;
+  border: 1px solid #24313f;
   outline: none;
 }
 
@@ -56,8 +54,8 @@ input[type='range'].fireline-slider::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: #f79a60;
-  border: 2px solid #f1f5f2;
+  background: #f97316;
+  border: 2px solid #f1f5f9;
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
@@ -68,11 +66,11 @@ input[type='range'].fireline-slider::-webkit-slider-thumb:hover {
 }
 
 input[type='range'].fireline-slider.cyan::-webkit-slider-thumb {
-  background: #80b8de;
+  background: #38bdf8;
 }
 
 input[type='range'].fireline-slider.blue::-webkit-slider-thumb {
-  background: #3b82f6;
+  background: #38bdf8;
 }
 
 input[type='range'].fireline-slider:disabled {
@@ -80,4 +78,7 @@ input[type='range'].fireline-slider:disabled {
   cursor: not-allowed;
 }
 
-:focus-visible { outline: 2px solid #80b8de; outline-offset: 3px; }
+:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}

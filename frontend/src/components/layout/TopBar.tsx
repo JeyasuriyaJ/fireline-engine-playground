@@ -1,14 +1,8 @@
 import React from 'react';
-import {
-  AlertTriangle,
-  Menu,
-  Radio,
-  RefreshCw,
-  WifiOff,
-} from 'lucide-react';
+import { Menu, Minimize2, Presentation, RefreshCw } from 'lucide-react';
 import type {
+  ActiveNavSection,
   BackendConnectionStatus,
-  DataSourceMode,
   SimulationLifecycleStatus,
 } from '../../types/simulation';
 import { formatDurationMinutes } from '../../utils/comparison';
@@ -17,14 +11,16 @@ interface TopBarProps {
   onOpenMobileMenu: () => void;
   title: string;
   subtitle: string;
+  activeSection: ActiveNavSection;
+  onSelectSection: (section: ActiveNavSection) => void;
   lifecycleStatus: SimulationLifecycleStatus;
   elapsedMinutes: number | null;
   step: number | null;
   maxSteps?: number;
   connection: BackendConnectionStatus;
-  mode: DataSourceMode;
-  onChangeMode: (mode: DataSourceMode) => void;
   onRetryConnection: () => void;
+  presentationMode: boolean;
+  onTogglePresentation: () => void;
 }
 
 const STATUS_STYLES: Record<
@@ -32,18 +28,18 @@ const STATUS_STYLES: Record<
   { label: string; className: string; dot: string }
 > = {
   idle: {
-    label: 'Idle',
-    className: 'border-fireline-border bg-fireline-bg text-fireline-muted',
+    label: 'Ready',
+    className: 'border-fireline-border bg-fireline-card text-fireline-muted',
     dot: 'bg-fireline-muted',
   },
   configured: {
-    label: 'Configured',
-    className: 'border-fireline-risk/40 bg-fireline-risk/10 text-fireline-risk',
+    label: 'Ready',
+    className: 'border-fireline-risk/30 bg-fireline-risk/10 text-fireline-risk',
     dot: 'bg-fireline-risk',
   },
   running: {
-    label: 'Running',
-    className: 'border-fireline-fire/50 bg-fireline-fire/15 text-fireline-fire',
+    label: 'Active',
+    className: 'border-fireline-fire/40 bg-fireline-fire/15 text-fireline-fire',
     dot: 'bg-fireline-fire animate-pulse-dot',
   },
   paused: {
@@ -57,8 +53,8 @@ const STATUS_STYLES: Record<
     dot: 'bg-fireline-success',
   },
   error: {
-    label: 'Error',
-    className: 'border-fireline-critical/50 bg-fireline-critical/15 text-fireline-critical',
+    label: 'Alert',
+    className: 'border-fireline-critical/40 bg-fireline-critical/15 text-fireline-critical',
     dot: 'bg-fireline-critical',
   },
 };
@@ -67,112 +63,141 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenMobileMenu,
   title,
   subtitle,
+  activeSection,
+  onSelectSection,
   lifecycleStatus,
   elapsedMinutes,
   step,
   maxSteps,
   connection,
-  mode,
   onRetryConnection,
+  presentationMode,
+  onTogglePresentation,
 }) => {
   const statusInfo = STATUS_STYLES[lifecycleStatus];
+  const connDot =
+    connection.state === 'connected'
+      ? 'bg-fireline-success'
+      : connection.state === 'checking'
+        ? 'bg-fireline-warning animate-pulse-dot'
+        : 'bg-fireline-critical';
+  const connLabel =
+    connection.state === 'connected'
+      ? 'System Online'
+      : connection.state === 'checking'
+        ? 'Connecting'
+        : 'Disconnected';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-fireline-border bg-fireline-secondary/95 backdrop-blur">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-6">
+    <header className="sticky top-0 z-30 border-b border-fireline-border bg-fireline-panel/95 backdrop-blur">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 lg:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onOpenMobileMenu}
-            aria-label="Open navigation menu"
-            className="rounded-lg border border-fireline-border bg-fireline-panel p-2 text-fireline-text hover:bg-fireline-panel-hover lg:hidden"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+          {!presentationMode && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Open navigation menu"
+              className="rounded-lg border border-fireline-border bg-fireline-card p-1.5 text-fireline-text hover:bg-fireline-panel-hover lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          )}
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold tracking-tight text-fireline-text sm:text-lg">
-              {title}
+            <h1 className="truncate text-base font-semibold tracking-tight text-fireline-text">
+              {presentationMode ? 'THE FIRELINE — Live Demonstration' : title}
             </h1>
-            <p className="truncate text-xs text-fireline-muted">{subtitle}</p>
+            {!presentationMode && (
+              <p className="truncate text-[11px] text-fireline-muted">{subtitle}</p>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {/* Simulation status pill */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Quick switch between Simulation and Comparison in Presentation Mode */}
+          {presentationMode && (
+            <div className="flex rounded-lg border border-fireline-border bg-fireline-bg p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => onSelectSection('command')}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  activeSection === 'command'
+                    ? 'bg-fireline-card text-fireline-text'
+                    : 'text-fireline-muted hover:text-fireline-text'
+                }`}
+              >
+                Simulation
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectSection('comparison')}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  activeSection === 'comparison'
+                    ? 'bg-fireline-card text-fireline-text'
+                    : 'text-fireline-muted hover:text-fireline-text'
+                }`}
+              >
+                Comparison
+              </button>
+            </div>
+          )}
+
+          {/* Simulation clock & status pill */}
           <div
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusInfo.className}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium ${statusInfo.className}`}
           >
             <span className={`h-2 w-2 rounded-full ${statusInfo.dot}`} />
             <span>{statusInfo.label}</span>
             {step !== null && (
-              <span className="border-l border-current/25 pl-2 font-mono text-[11px] tabular-nums">
+              <span className="border-l border-current/25 pl-2 font-mono tabular-nums">
                 Step {step}
                 {maxSteps ? `/${maxSteps}` : ''} · {formatDurationMinutes(elapsedMinutes)}
               </span>
             )}
           </div>
 
-          {/* Live connection badge */}
+          {/* Compact System Online indicator */}
           <div
-            className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs sm:inline-flex ${
-              connection.state === 'connected'
-                ? 'border-fireline-success/40 bg-fireline-success/10 text-fireline-success'
-                : connection.state === 'mock'
-                  ? 'border-fireline-warning/40 bg-fireline-warning/10 text-fireline-warning'
-                  : connection.state === 'checking'
-                    ? 'border-fireline-risk/40 bg-fireline-risk/10 text-fireline-risk'
-                    : 'border-fireline-critical/40 bg-fireline-critical/10 text-fireline-critical'
-            }`}
-            title={connection.message}
+            className="inline-flex items-center gap-1.5 rounded-full border border-fireline-border bg-fireline-card px-2.5 py-1 text-[11px] font-medium text-fireline-text"
+            title={connection.state === 'disconnected' ? connection.message : connLabel}
           >
-            {connection.state === 'connected' ? (
-              <Radio className="h-3.5 w-3.5" />
-            ) : connection.state === 'mock' ? (
-              <AlertTriangle className="h-3.5 w-3.5" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5" />
-            )}
-            <span className="max-w-[160px] truncate font-medium">
-              {connection.state === 'connected'
-                ? 'Backend Connected'
-                : connection.state === 'mock'
-                  ? 'Fixture Data'
-                  : connection.state === 'checking'
-                    ? 'Checking API…'
-                    : 'Disconnected'}
-            </span>
-            {mode === 'backend' && (
+            <span className={`h-2 w-2 rounded-full ${connDot}`} />
+            <span className="hidden sm:inline">{connLabel}</span>
+            {connection.state === 'disconnected' && (
               <button
                 type="button"
                 onClick={onRetryConnection}
-                title="Retry backend connection"
-                className="ml-0.5 rounded p-0.5 hover:bg-white/10"
+                title="Reconnect"
+                className="ml-0.5 rounded p-0.5 text-fireline-muted hover:text-fireline-text"
               >
-                <RefreshCw
-                  className={`h-3 w-3 ${connection.state === 'checking' ? 'animate-spin' : ''}`}
-                />
+                <RefreshCw className="h-3 w-3" />
               </button>
             )}
           </div>
+
+          {/* Presentation Mode button */}
+          <button
+            type="button"
+            onClick={onTogglePresentation}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+              presentationMode
+                ? 'border-fireline-fire/50 bg-fireline-fire/15 text-fireline-fire hover:bg-fireline-fire/25'
+                : 'border-fireline-border bg-fireline-card text-fireline-text hover:border-fireline-risk/50'
+            }`}
+          >
+            {presentationMode ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                Exit Presentation
+              </>
+            ) : (
+              <>
+                <Presentation className="h-3.5 w-3.5 text-fireline-risk" />
+                <span className="hidden md:inline">Presentation Mode</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
-
-      {/* Transparent data provenance banner */}
-      {mode === 'mock' && (
-        <div className="flex items-center justify-between gap-2 border-t border-fireline-warning/25 bg-fireline-warning/10 px-4 py-1.5 text-[11px] text-fireline-warning lg:px-6">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            <span>
-              <strong>MOCK MODE ACTIVE:</strong> Displaying deterministic synthetic UI fixture data — not live fire physics (Member 1), AI risk predictions (Member 2), or autonomous agent optimisation (Member 3).
-            </span>
-          </div>
-          <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-wider opacity-80 xl:inline">
-            Switch to Real API when FastAPI is running
-          </span>
-        </div>
-      )}
     </header>
   );
 };
-
-

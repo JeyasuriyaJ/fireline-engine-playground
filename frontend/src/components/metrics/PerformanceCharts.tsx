@@ -23,11 +23,11 @@ interface PerformanceChartsProps {
 }
 
 const CHART_TOOLTIP_STYLE = {
-  backgroundColor: '#0B1210',
-  border: '1px solid #2D4D3F',
+  backgroundColor: '#0B1015',
+  border: '1px solid #334456',
   borderRadius: '8px',
   fontSize: '12px',
-  color: '#F1F5F2',
+  color: '#F1F5F9',
 };
 
 const EmptyChart: React.FC<{ message: string }> = ({ message }) => (
@@ -40,11 +40,10 @@ const EmptyChart: React.FC<{ message: string }> = ({ message }) => (
 export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
   history,
   comparisonRows = [],
-  isMock = false,
 }) => {
   const hasHistory = history.length > 0;
   const barData = comparisonRows
-    .filter((r) => r.baseline !== null && r.optimised !== null && r.key !== 'containment_pct')
+    .filter((r) => ['burned_area', 'resource_consumption', 'travel_distance', 'containment_time'].includes(r.key) && r.baseline !== null && r.optimised !== null)
     .map((r) => ({
       metric:
         r.key === 'travel_distance'
@@ -66,9 +65,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
           Simulation Telemetry & Charts
         </h2>
         <span className="text-[11px] text-fireline-muted">
-          {isMock
-            ? 'Fixture history (not live benchmark results)'
-            : 'History recorded from backend snapshots'}
+          Recorded from live simulation steps
         </span>
       </div>
 
@@ -251,8 +248,8 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                   <YAxis stroke="#94A39A" fontSize={11} width={48} />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                   <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="Baseline" fill="#FF6B35" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Optimised" fill="#22C55E" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Baseline" name="Conventional" fill="#F97316" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Optimised" name="Adaptive" fill="#22C55E" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

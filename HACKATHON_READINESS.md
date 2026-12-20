@@ -83,3 +83,9 @@ Trace inspection (`demo-wet s=7,10`, `demo-flat s=8`, `synthetic_settlement s=8,
    - Select **`Wind-shift settlement (Synthetic)`**, set **Fuel Moisture to `0.25`** (or keep `0.15` to show honest trade-offs/regressions!), keep **Seed `7`**, **3 units / 4 capacity**, **20 steps**.
    - Click **Apply Config & New Run** → toggle **Risk Heatmap** → step to `5–9` showing the step-5 wind reversal, water suppression arcs, dashed A* routes, and synthetic asset rings (`Hillside Village`, `Evac Road`, `Ranger Clinic`).
    - Open **Comparison** → **Run Comparison** → scrub synchronized playback comparing **LEFT · Conventional Reactive Firefighting** vs **RIGHT · FIRELINE Predictive and Coordinated Firefighting**, highlighting the 6-card scorecard, live crew decision callouts (`Wetlines` vs `Direct`), and non-casualty disclaimer.
+
+
+---
+
+## 7. 12th-Hour Challenge: THE WIND SHIFT
+Implemented and documented in [WIND_SHIFT_CHALLENGE.md](WIND_SHIFT_CHALLENGE.md): event-driven in-place disruption (`engine/disruption.py`), permanent unit failure (`engine/interventions.py`), secondary ignition + RNG-preserving `clone()` (`engine/spread.py`), BFS fire fronts (`engine/fire_fronts.py`), fair Snapshot & Fork comparison (`POST /api/wind-shift/compare`), live disruption API (`POST /api/simulations/{id}/disrupt`), 3D/2D failed-unit indicators, and 6-seed benchmark (`docs/wind_shift_benchmark_results.json`). All `128` existing + `8` new Wind Shift tests pass (`136/136` total).

@@ -1,5 +1,6 @@
 """Deterministic, synchronous wildfire spread on the shared 64 by 64 grid."""
 from collections.abc import Mapping, Sequence
+import copy
 from math import cos, hypot, radians, sin
 
 import numpy as np
@@ -111,6 +112,55 @@ class SpreadEngine:
         if self.status != RunStatus.RUNNING:
             raise RuntimeError("cannot update weather for a terminal simulation")
         self._weather = Weather.model_validate(weather.model_dump())
+
+    def fail_agent(self, agent_id: int) -> None:
+        """Permanently disable an operational agent without resetting state."""
+        if self.status != RunStatus.RUNNING:
+            raise RuntimeError("cannot fail an agent in a terminal simulation")
+        self._interventions.fail_agent(agent_id)
+
+    def failed_agent_ids(self) -> frozenset[int]:
+        return self._interventions.failed_agents
+
+    def inject_ignition(self, coord: Coordinate, intensity: float = IGNITION_INTENSITY) -> None:
+        """Inject a secondary ignition into an eligible unburned, burnable cell."""
+        if self.status != RunStatus.RUNNING:
+            raise RuntimeError("cannot inject ignition into a terminal simulation")
+        if intensity <= 0 or intensity > 1:
+            raise ValueError("secondary ignition intensity must be in (0, 1]")
+        r, c = coord
+        if not (0 <= r < GRID_SIZE and 0 <= c < GRID_SIZE):
+            raise ValueError(f"ignition coordinate {coord} is out of bounds")
+        if self._states[r, c] != CellState.UNBURNED:
+            raise ValueError(f"cell {coord} is not UNBURNED (state={CellState(int(self._states[r, c])).name})")
+        if self._fuel[r, c] <= 0:
+            raise ValueError(f"cell {coord} has no burnable fuel")
+        self._states[r, c] = CellState.BURNING
+        self._intensity[r, c] = float(intensity)
+        self._ever_ignited[r, c] = True
+        self._contained_at = None
+
+    def clone(self) -> "SpreadEngine":
+        """Create an independent deep copy preserving exact RNG, state, and history."""
+        cloned = object.__new__(SpreadEngine)
+        cloned._initial = self._initial.model_copy(deep=True)
+        cloned._duration_steps = self._duration_steps
+        cloned._weather_schedule = {k: v.model_copy(deep=True) for k, v in self._weather_schedule.items()}
+        cloned._weather = self._weather.model_copy(deep=True)
+        cloned._rng = np.random.default_rng(0)
+        cloned._rng.bit_generator.state = copy.deepcopy(self._rng.bit_generator.state)
+        cloned._states = self._states.copy()
+        cloned._fuel = self._fuel.copy()
+        cloned._intensity = self._intensity.copy()
+        cloned._ever_ignited = self._ever_ignited.copy()
+        cloned._interventions = self._interventions.clone()
+        cloned._rejected_actions = tuple(self._rejected_actions)
+        cloned._step = self._step
+        cloned._contained_at = self._contained_at
+        cloned._elevation = self._elevation.copy()
+        cloned._grade_limit = self._grade_limit.copy()
+        cloned._receptivity = self._receptivity.copy()
+        return cloned
 
     def snapshot(self) -> SimulationState:
         """Return a detached snapshot suitable for plugins and JSON serialization."""

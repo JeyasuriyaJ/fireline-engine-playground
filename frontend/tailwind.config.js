@@ -5,21 +5,22 @@ export default {
     extend: {
       colors: {
         fireline: {
-          bg: '#101418',
-          secondary: '#151B21',
-          panel: '#1B232B',
-          'panel-hover': '#242E38',
-          border: '#303B46',
-          'border-strong': '#435260',
-          forest: '#354759',
-          fire: '#F79A60',
+          bg: '#0B1015',
+          secondary: '#0F161D',
+          panel: '#121A22',
+          card: '#19232E',
+          'panel-hover': '#1F2B38',
+          border: '#24313F',
+          'border-strong': '#334456',
+          forest: '#1E3A52',
+          fire: '#F97316',
           critical: '#EF4444',
-          risk: '#80B8DE',
-          contain: '#3B82F6',
+          risk: '#38BDF8',
+          contain: '#38BDF8',
           success: '#22C55E',
           warning: '#F59E0B',
-          text: '#F1F5F2',
-          muted: '#AAB7C4',
+          text: '#F1F5F9',
+          muted: '#A1B1C3',
         },
       },
       fontFamily: {
@@ -31,10 +32,6 @@ export default {
           '0%, 100%': { opacity: '1', transform: 'scale(1)' },
           '50%': { opacity: '0.45', transform: 'scale(0.88)' },
         },
-        scanSweep: {
-          '0%': { transform: 'translateY(-100%)' },
-          '100%': { transform: 'translateY(100%)' },
-        },
         fadeIn: {
           '0%': { opacity: '0', transform: 'translateY(4px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
@@ -42,7 +39,6 @@ export default {
       },
       animation: {
         'pulse-dot': 'pulseDot 1.8s ease-in-out infinite',
-        'scan-sweep': 'scanSweep 6s linear infinite',
         'fade-in': 'fadeIn 0.25s ease-out',
       },
     },

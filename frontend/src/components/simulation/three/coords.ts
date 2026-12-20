@@ -1,6 +1,6 @@
 /**
  * Shared 64x64 simulation-to-3D world coordinate conversion.
- * Adapted from yuvasri0912/Ooty-hacks-3D (e7bc4e8). All backend units render as
+ * Adapted from yuvasri0912/Ooty-hacks-3D (53e211c). All backend units render as
  * ground firefighter crews (no unsupported aircraft/drones/trucks).
  */
 import {
@@ -18,6 +18,7 @@ export const MOVEMENT_PATH_COLORS = {
   firefighter: '#00E5FF',
   emergency: '#FF9F43',
   refill: '#FACC15',
+  completed: '#70DCEB',
 } as const;
 
 export function getAgentRouteColor(agent: AgentState): string {

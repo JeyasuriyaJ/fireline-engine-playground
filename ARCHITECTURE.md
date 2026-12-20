@@ -68,3 +68,11 @@ Optional `VulnerabilityLayer` (`synthetic` / `historical` / `organiser`) rasteri
 - `vulnerability_weighted_exposure`
 - `firefighter_hazard_exposure` (sum of `cell_hazard_score` across agents and ticks — proximity/heat index only, **not** actual casualties or injury probability)
 - `preventive_wetlines_applied` vs `reactive_suppressions_applied`
+
+
+## 6. 12th-Hour Challenge Architecture (`THE WIND SHIFT`)
+- `engine/interventions.py`: `_failed_agents` set permanently disables units without resetting consumption or redistributing unavailable stock.
+- `engine/spread.py`: `inject_ignition()` adds eligible `UNBURNED` ignitions in place; `clone()` deep-copies grids, timers, failed set, and NumPy `bit_generator.state`.
+- `engine/fire_fronts.py`: 8-connected BFS connected components with overlap-based ID tracking and per-front risk/fuel/asset/travel/hazard scoring.
+- `engine/disruption.py`: Atomic validated disruption injection (`DuplicateDisruptionError` idempotency), monotonic `time.perf_counter()` latency breakdown, and fair Snapshot & Fork comparison (`Original` vs `Adaptive`).
+- `api/main.py`: `POST /api/simulations/{id}/disrupt` and `POST /api/wind-shift/compare`.

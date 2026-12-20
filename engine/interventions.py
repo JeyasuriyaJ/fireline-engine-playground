@@ -35,6 +35,32 @@ class Interventions:
         self.travel_distance_m = 0.0
         self._release_steps: dict[Coordinate, int] = {}
         self._held_fire: dict[Coordinate, float] = {}
+        self._failed_agents: set[int] = set()
+
+    def clone(self) -> "Interventions":
+        copied = Interventions([], {})
+        copied.agents = {k: v.model_copy(deep=True) for k, v in self.agents.items()}
+        copied.depots = dict(self.depots)
+        copied.resource_consumed = self.resource_consumed
+        copied.travel_distance_m = self.travel_distance_m
+        copied._release_steps = dict(self._release_steps)
+        copied._held_fire = dict(self._held_fire)
+        copied._failed_agents = set(self._failed_agents)
+        return copied
+
+    def fail_agent(self, agent_id: int) -> Agent:
+        agent = self.agents.get(agent_id)
+        if agent is None:
+            raise ValueError(f"unknown agent_id: {agent_id}")
+        if agent_id in self._failed_agents:
+            raise ValueError(f"agent {agent_id} has already permanently failed")
+        self._failed_agents.add(agent_id)
+        agent.available = False
+        return agent.model_copy(deep=True)
+
+    @property
+    def failed_agents(self) -> frozenset[int]:
+        return frozenset(self._failed_agents)
 
     def snapshot_depots(self) -> list[RefillDepot]:
         return [
@@ -84,6 +110,8 @@ class Interventions:
         distance = sum(abs(a - b) for a, b in zip(agent.position, target))
         if kind == ActionType.WAIT:
             return "wait target must be the agent position" if distance else None
+        if agent.agent_id in self._failed_agents:
+            return "agent has permanently failed"
         if not agent.available:
             return "agent is unavailable"
         if agent.cooldown_steps_remaining:

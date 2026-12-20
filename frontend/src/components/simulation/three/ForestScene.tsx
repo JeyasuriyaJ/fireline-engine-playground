@@ -13,7 +13,7 @@ import { AgentModels } from './AgentModels';
 import { MovementPaths } from './MovementPaths';
 import { WindFlow3D } from './WindFlow3D';
 import { AssetAndDepotModels } from './AssetAndDepotModels';
-import { DEFAULT_CAMERA_POS, SceneControls } from './SceneControls';
+import { DEFAULT_CAMERA_POS, SceneControls, type CameraFocusRequest } from './SceneControls';
 
 interface ForestSceneProps {
   simulation: SimulationState | null;
@@ -29,11 +29,14 @@ interface ForestSceneProps {
   resetSignal: number;
   topDown?: boolean;
   compact?: boolean;
+  isNightMode?: boolean;
+  focusTarget?: CameraFocusRequest | null;
 }
 
 const SceneContent: React.FC<ForestSceneProps> = ({
   simulation, overlays, selectedCell, hoveredCell, ignitionPoints, agentTrails,
   onHoverCell, onSelectCell, onSelectAgent, zoom, resetSignal, topDown = false,
+  isNightMode = false, focusTarget = null,
 }) => {
   const heightField = useMemo(
     () => (simulation ? buildHeightField3D(simulation.environment) : null),
@@ -43,27 +46,52 @@ const SceneContent: React.FC<ForestSceneProps> = ({
 
   return (
     <>
-      <color attach="background" args={['#9FC6DC']} />
-      <fog attach="fog" args={['#B7D2DE', 82, 185]} />
-      <Sky distance={450} sunPosition={[55, 68, -45]} inclination={0.55} azimuth={0.28} turbidity={5} rayleigh={0.9} />
-      <ambientLight intensity={0.44} color="#F2F7F0" />
-      <hemisphereLight args={['#BFE3FF', '#3A5C32', 0.78]} />
-      <directionalLight
-        position={[-48, 64, -36]}
-        intensity={1.55}
-        color="#FFF4DA"
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-40}
-        shadow-camera-right={40}
-        shadow-camera-top={40}
-        shadow-camera-bottom={-40}
-        shadow-camera-near={10}
-        shadow-camera-far={165}
-        shadow-bias={-0.0005}
-      />
-      <directionalLight position={[42, 28, 38]} intensity={0.35} color="#A8CBE3" />
-      <SceneControls zoom={zoom} resetSignal={resetSignal} topDown={topDown} />
+      {isNightMode ? (
+        <>
+          <color attach="background" args={['#09131C']} />
+          <fog attach="fog" args={['#0C1822', 78, 175]} />
+          <ambientLight intensity={0.22} color="#8BAAC7" />
+          <hemisphereLight args={['#3E5F82', '#12211A', 0.34]} />
+          <directionalLight
+            position={[-42, 58, -32]}
+            intensity={0.48}
+            color="#A7C7E7"
+            castShadow
+            shadow-mapSize={[1024, 1024]}
+            shadow-camera-left={-40}
+            shadow-camera-right={40}
+            shadow-camera-top={40}
+            shadow-camera-bottom={-40}
+            shadow-camera-near={10}
+            shadow-camera-far={165}
+            shadow-bias={-0.0005}
+          />
+        </>
+      ) : (
+        <>
+          <color attach="background" args={['#9FC6DC']} />
+          <fog attach="fog" args={['#B7D2DE', 82, 185]} />
+          <Sky distance={450} sunPosition={[55, 68, -45]} inclination={0.55} azimuth={0.28} turbidity={5} rayleigh={0.9} />
+          <ambientLight intensity={0.44} color="#F2F7F0" />
+          <hemisphereLight args={['#BFE3FF', '#3A5C32', 0.78]} />
+          <directionalLight
+            position={[-48, 64, -36]}
+            intensity={1.55}
+            color="#FFF4DA"
+            castShadow
+            shadow-mapSize={[1024, 1024]}
+            shadow-camera-left={-40}
+            shadow-camera-right={40}
+            shadow-camera-top={40}
+            shadow-camera-bottom={-40}
+            shadow-camera-near={10}
+            shadow-camera-far={165}
+            shadow-bias={-0.0005}
+          />
+          <directionalLight position={[42, 28, 38]} intensity={0.35} color="#A8CBE3" />
+        </>
+      )}
+      <SceneControls zoom={zoom} resetSignal={resetSignal} topDown={topDown} focusTarget={focusTarget} />
       <TerrainMesh
         simulation={simulation} heightField={heightField} showGridLines={overlays.gridLines}
         selectedCell={selectedCell} hoveredCell={hoveredCell} ignitionPoints={ignitionPoints}
@@ -74,9 +102,13 @@ const SceneContent: React.FC<ForestSceneProps> = ({
       <TreeInstances simulation={simulation} heightField={heightField} />
       <VegetationAndRocks simulation={simulation} heightField={heightField} />
       <AssetAndDepotModels simulation={simulation} heightField={heightField} />
-      <FireEffects simulation={simulation} heightField={heightField} showIntensity={overlays.fireIntensity} />
+      <FireEffects
+        simulation={simulation} heightField={heightField}
+        showIntensity={overlays.fireIntensity} isNightMode={isNightMode}
+      />
       <MovementPaths
         agents={simulation.agents} heightField={heightField} agentTrails={agentTrails}
+        selectedCell={selectedCell}
         visible={overlays.agentMarkers && (overlays.agentRoutes ?? true)}
       />
       <AgentModels

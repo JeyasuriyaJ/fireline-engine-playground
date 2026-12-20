@@ -62,8 +62,8 @@ export function useSimulation() {
     state: mode === 'mock' ? 'mock' : 'checking',
     message:
       mode === 'mock'
-        ? 'Mock Mode active — using deterministic synthetic UI fixtures.'
-        : `Checking connection to ${adapter.baseUrl}…`,
+        ? 'Offline preview mode active.'
+        : 'Connecting to simulation service…',
     lastCheckedAt: null,
   });
 
@@ -100,7 +100,7 @@ export function useSimulation() {
       mode: 'backend',
       baseUrl: adapter.baseUrl,
       state: 'checking',
-      message: `Checking ${adapter.baseUrl}/api/playground/presets/synthetic_flat…`,
+      message: 'Connecting to simulation service…',
     }));
 
     const result = await adapter.checkConnection();
@@ -357,15 +357,19 @@ export function useSimulation() {
     setMode(nextMode);
   }, [mode]);
 
-  async function applyWeather() {
-    if (!simulation || isPlaying || isBusy || lifecycleStatus === 'completed' || inFlightStepRef.current) return;
+  async function applyWeather(overrideConfig?: EnvironmentConfig): Promise<SimulationState | null> {
+    if (!simulation || isPlaying || isBusy || lifecycleStatus === 'completed' || inFlightStepRef.current) return null;
     inFlightStepRef.current = true;
     setIsBusy(true);
     setError(null);
     try {
-      setSimulation(await setWeather(simulation.id, envConfig));
+      const updated = await setWeather(simulation.id, overrideConfig ?? envConfig);
+      if (overrideConfig) setEnvConfig(overrideConfig);
+      setSimulation(updated);
+      return updated;
     } catch (err) {
       setError(formatError(err));
+      return null;
     } finally {
       inFlightStepRef.current = false;
       setIsBusy(false);

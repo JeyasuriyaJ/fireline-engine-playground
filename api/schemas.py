@@ -1,6 +1,8 @@
 from pydantic import Field, model_validator
 
 from engine.datasets import DatasetProvenance, ProcessedDataset
+from engine.disruption import DisruptionEvent, DisruptionRecord, ReplanningLatency
+from engine.fire_fronts import FireFront
 from engine.vulnerability import SafetyMetrics, VulnerabilityLayer
 from shared.contracts import (
     Agent, AgentAction, Contract, Coordinate, Count, Metrics, RefillDepot, RiskMap,
@@ -50,6 +52,18 @@ class WeatherUpdateRequest(Contract):
     weather: Weather
 
 
+class DisruptRequest(Contract):
+    expected_step: Count
+    event: DisruptionEvent
+
+
+class WindShiftCompareRequest(Contract):
+    scenario: ScenarioRequest
+    seed: Count
+    disruption_step: Count
+    event: DisruptionEvent
+
+
 class ActionRejection(Contract):
     agent_id: Count
     reason: str
@@ -72,6 +86,10 @@ class SimulationResponse(Contract):
     agent_distance_m: dict[int, float] = Field(default_factory=dict)
     vulnerability_layer: VulnerabilityLayer | None = None
     safety_metrics: SafetyMetrics | None = None
+    fire_fronts: list[FireFront] = Field(default_factory=list)
+    disruptions: list[DisruptionRecord] = Field(default_factory=list)
+    failed_agent_ids: list[int] = Field(default_factory=list)
+    last_replanning_latency: ReplanningLatency | None = None
 
 
 class CompareRequest(Contract):

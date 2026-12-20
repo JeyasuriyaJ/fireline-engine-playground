@@ -10,11 +10,16 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.schemas import (
-    ActionRejection, CompareRequest, CompareResponse, CreateSimulationRequest,
+    ActionRejection, CompareRequest, CompareResponse, CreateSimulationRequest, DisruptRequest,
     ForecastRequest, ForecastResponse, MetricsResponse, ScenarioRequest, SimulationResponse, StepRequest,
-    WeatherUpdateRequest,
+    WeatherUpdateRequest, WindShiftCompareRequest,
 )
 from engine.datasets import DatasetProvenance, ProcessedDataset, synthetic_processed_fixture
+from engine.disruption import (
+    DisruptionRecord, DuplicateDisruptionError, ReplanningLatency, WindShiftForkResponse,
+    apply_disruption_and_replan, run_wind_shift_comparison,
+)
+from engine.fire_fronts import FireFront, identify_fire_fronts
 from engine.benchmark import PlannerFactory, PredictorFactory, compare
 from engine.forecast import forecast
 from engine.planning import PlanningError, advance_with_planner
@@ -55,6 +60,10 @@ class Run:
     cumulative_hazard: float = 0.0
     preventive_wetlines: int = 0
     reactive_suppressions: int = 0
+    applied_event_ids: set[str] = field(default_factory=set)
+    disruptions: list[DisruptionRecord] = field(default_factory=list)
+    fire_fronts: list[FireFront] = field(default_factory=list)
+    last_replanning_latency: ReplanningLatency | None = None
 
     @property
     def engine(self) -> SpreadEngine:
@@ -110,6 +119,12 @@ def create_app(
     def response(simulation_id: str, run: Run) -> SimulationResponse:
         risk = risk_for_run(run)
         snap = run.engine.snapshot()
+        alloc_map = {a.agent_id: a.assigned_target for a in run.applied_actions}
+        fronts = identify_fire_fronts(
+            snap, risk.risk_map, run.request.vulnerability_layer,
+            allocated_targets=alloc_map, prev_fronts=run.fire_fronts or None,
+        )
+        run.fire_fronts = fronts
         safety = compute_safety_metrics(
             run.ever_ignited, run.cumulative_hazard,
             run.preventive_wetlines, run.reactive_suppressions,
@@ -125,6 +140,10 @@ def create_app(
             agent_distance_m=run.agent_distance_m,
             vulnerability_layer=run.request.vulnerability_layer,
             safety_metrics=safety,
+            fire_fronts=fronts,
+            disruptions=run.disruptions,
+            failed_agent_ids=sorted(run.engine.failed_agent_ids()),
+            last_replanning_latency=run.last_replanning_latency,
             risk_map=risk.risk_map, risk_metadata=risk.metadata,
             rejected_actions=[
                 ActionRejection(agent_id=item.agent_id, reason=item.reason)
@@ -161,11 +180,11 @@ def create_app(
             "agents": [agent.model_dump(mode="json") for agent in state.agents],
             "refill_depots": [depot.model_dump(mode="json") for depot in state.refill_depots],
         }
-        if preset == "synthetic_settlement":
+        if preset in ("synthetic_settlement", "wind_shift_challenge"):
             payload["agents"] = [
                 {"agent_id": i + 1, "position": list(pos), "resource_remaining": 4.0,
                  "resource_capacity": 4.0, "cooldown_steps_remaining": 0, "available": True}
-                for i, pos in enumerate([(31, 32), (34, 35), (32, 34)])
+                for i, pos in enumerate([(31, 32), (34, 35), (32, 34)] if preset == "synthetic_settlement" else [(31, 32), (34, 35), (32, 34), (36, 31)])
             ]
             payload["refill_depots"] = [{"position": [30, 32], "remaining_stock": 8.0}]
             payload["vulnerability_layer"] = synthetic_settlement_layer().model_dump(mode="json")
@@ -176,7 +195,7 @@ def create_app(
                         temperature_c=35, humidity_pct=20, wind_speed_mps=7.5, wind_direction_deg=90,
                     ).model_dump(mode="json"),
                 }
-            ]
+            ] if preset == "synthetic_settlement" else []
         return payload
 
     @app.post("/api/simulations", response_model=SimulationResponse, status_code=201)
@@ -267,6 +286,61 @@ def create_app(
             run.risk = None
             run.risk_step = None
             return response(simulation_id, run)
+
+    @app.post("/api/simulations/{simulation_id}/disrupt", response_model=SimulationResponse)
+    def disrupt_simulation(simulation_id: str, request: DisruptRequest):
+        run = get_run(simulation_id)
+        with run.lock:
+            with runs_lock:
+                if runs.get(simulation_id) is not run:
+                    raise HTTPException(status_code=409, detail="Simulation was reset")
+            if run.engine.snapshot().step != request.expected_step:
+                raise HTTPException(status_code=409, detail="Simulation step is stale")
+            if run.engine.status != RunStatus.RUNNING:
+                raise HTTPException(status_code=409, detail="Simulation is terminal")
+            prev_targets = {a.agent_id: a.assigned_target for a in run.applied_actions}
+            try:
+                record, risk_result, fronts, planned_actions = apply_disruption_and_replan(
+                    run.engine,
+                    request.event,
+                    run.applied_event_ids,
+                    planner=run.planner,
+                    strategy=run.request.strategy,
+                    predictor=run.predictor,
+                    vulnerability_layer=run.request.vulnerability_layer,
+                    prev_fronts=run.fire_fronts or None,
+                    previous_targets=prev_targets,
+                )
+            except DuplicateDisruptionError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            except RuntimeError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            run.risk = risk_result
+            run.risk_step = run.engine.snapshot().step
+            run.fire_fronts = fronts
+            run.disruptions.append(record)
+            run.last_replanning_latency = record.latency
+            if planned_actions:
+                run.applied_actions = planned_actions
+            run.ever_ignited |= _ignited_coords(run.engine.snapshot())
+            return response(simulation_id, run)
+
+    @app.post("/api/wind-shift/compare", response_model=WindShiftForkResponse)
+    def wind_shift_compare(request: WindShiftCompareRequest):
+        try:
+            predictor = (
+                predictor_factory(request.scenario.model_copy(deep=True), request.seed, Strategy.BASELINE)
+                if predictor_factory else None
+            )
+            return run_wind_shift_comparison(
+                request.scenario, request.seed, request.event, request.disruption_step, predictor=predictor,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/api/simulations/{simulation_id}/metrics", response_model=MetricsResponse)
     def get_metrics(simulation_id: str):
