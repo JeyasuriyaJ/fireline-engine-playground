@@ -16,6 +16,7 @@ import type {
   ComparisonOutcome,
   MapOverlayToggles,
   MetricDeltaResult,
+  SimulationState,
   StrategyComparisonResponse,
 } from '../../types/simulation';
 import {
@@ -34,6 +35,14 @@ interface StrategyComparisonProps {
   error: string | null;
   onRunComparison: () => void;
   overlays: MapOverlayToggles;
+}
+
+function containmentOutcome(state: SimulationState | null) {
+  if (!state) return 'Unavailable';
+  if (state.user_stopped) return 'Stopped';
+  if (state.outcome === 'contained') return 'Contained';
+  if (state.outcome === 'time_limit') return 'Time limit';
+  return 'In progress';
 }
 
 const OUTCOME_BADGE: Record<
@@ -83,7 +92,7 @@ export const StrategyComparison: React.FC<StrategyComparisonProps> = ({
 
   const maxFrameIndex = useMemo(() => {
     if (!comparison || !hasTimelines) return 0;
-    return Math.min(
+    return Math.max(
       (comparison.baseline_timeline?.length ?? 1) - 1,
       (comparison.optimised_timeline?.length ?? 1) - 1,
     );
@@ -111,10 +120,10 @@ export const StrategyComparison: React.FC<StrategyComparisonProps> = ({
   }, [isPlaying, hasTimelines, maxFrameIndex]);
 
   const activeBaseline = hasTimelines
-    ? comparison!.baseline_timeline![Math.min(syncIndex, maxFrameIndex)]
+    ? comparison!.baseline_timeline![Math.min(syncIndex, comparison!.baseline_timeline!.length - 1)]
     : comparison?.baseline ?? null;
   const activeOptimised = hasTimelines
-    ? comparison!.optimised_timeline![Math.min(syncIndex, maxFrameIndex)]
+    ? comparison!.optimised_timeline![Math.min(syncIndex, comparison!.optimised_timeline!.length - 1)]
     : comparison?.optimised ?? null;
 
   const isWindShift = comparison?.scenario_id === 'synthetic_settlement';
@@ -138,7 +147,7 @@ export const StrategyComparison: React.FC<StrategyComparisonProps> = ({
     },
     {
       label: 'Containment',
-      custom: `${activeBaseline?.outcome === 'contained' ? 'Contained' : 'Time limit'} → ${activeOptimised?.outcome === 'contained' ? 'Contained' : 'Time limit'}`,
+      custom: `${containmentOutcome(activeBaseline)} → ${containmentOutcome(activeOptimised)}`,
       row: metricRows.find((r) => r.key === 'containment_time'),
     },
     {
@@ -279,7 +288,7 @@ export const StrategyComparison: React.FC<StrategyComparisonProps> = ({
                   className="fireline-slider cyan w-32 sm:w-44"
                 />
                 <span className="min-w-[96px] text-right font-mono text-[11px] text-fireline-text tabular-nums">
-                  Step {activeBaseline?.step ?? 0}/{comparison.total_steps} · {formatDurationMinutes(activeBaseline?.elapsed_minutes)}
+                  Step {Math.max(activeBaseline?.step ?? 0, activeOptimised?.step ?? 0)}/{Math.max(comparison.baseline.step, comparison.optimised.step)} · {formatDurationMinutes(Math.max(activeBaseline?.elapsed_minutes ?? 0, activeOptimised?.elapsed_minutes ?? 0))}
                 </span>
               </div>
             )}

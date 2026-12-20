@@ -260,6 +260,19 @@ export function validateSimulationPayload(
     max_steps: typeof raw.max_steps === 'number' ? raw.max_steps : undefined,
     elapsed_minutes: raw.elapsed_minutes as number,
     outcome: raw.outcome === 'contained' || raw.outcome === 'time_limit' ? raw.outcome : 'running',
+    termination_reason:
+      raw.termination_reason === 'fire_inactive_after_intervention' ||
+      raw.termination_reason === 'natural_burnout' ||
+      raw.termination_reason === 'safety_limit_reached' ||
+      raw.termination_reason === 'user_stopped'
+        ? raw.termination_reason
+        : null,
+    resource_status:
+      raw.resource_status === 'depleted_refilling' || raw.resource_status === 'exhausted'
+        ? raw.resource_status
+        : 'active',
+    user_stopped: Boolean(raw.user_stopped),
+    fire_front_count: typeof raw.fire_front_count === 'number' ? raw.fire_front_count : 0,
     refill_depots: Array.isArray(raw.refill_depots) ? raw.refill_depots.filter(
       depot => isRecord(depot) && isValidCoord(depot.position) && typeof depot.remaining_stock === 'number'
     ) : [],

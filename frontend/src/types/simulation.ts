@@ -229,6 +229,10 @@ export interface SimulationState {
   elapsed_minutes: number;
   refill_depots?: {position: CellCoord; remaining_stock: number}[];
   outcome?: "running" | "contained" | "time_limit";
+  termination_reason?: "fire_inactive_after_intervention" | "natural_burnout" | "safety_limit_reached" | "user_stopped" | null;
+  resource_status?: "active" | "depleted_refilling" | "exhausted";
+  user_stopped?: boolean;
+  fire_front_count?: number;
   cell_states: CellStateValue[][];
   fire_intensity: number[][];
   remaining_fuel: number[][];

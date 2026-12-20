@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { apiPath } from '../../services/api';
 import {
   Bar,
   BarChart,
@@ -108,7 +109,7 @@ export const DataAIPanel: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/ai-metadata', { signal: controller.signal })
+    fetch(apiPath('/api/ai-metadata'), { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error('Unable to load predictive intelligence summary.');
         return res.json();

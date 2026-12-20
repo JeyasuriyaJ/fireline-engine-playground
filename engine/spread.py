@@ -122,9 +122,14 @@ class SpreadEngine:
     def failed_agent_ids(self) -> frozenset[int]:
         return self._interventions.failed_agents
 
-    def inject_ignition(self, coord: Coordinate, intensity: float = IGNITION_INTENSITY) -> None:
+    def inject_ignition(
+        self, coord: Coordinate, intensity: float = IGNITION_INTENSITY, *, allow_reopen: bool = False,
+    ) -> None:
         """Inject a secondary ignition into an eligible unburned, burnable cell."""
-        if self.status != RunStatus.RUNNING:
+        can_reopen = allow_reopen and self.status == RunStatus.CONTAINED and (
+            self._duration_steps is None or self._step < self._duration_steps
+        )
+        if self.status != RunStatus.RUNNING and not can_reopen:
             raise RuntimeError("cannot inject ignition into a terminal simulation")
         if intensity <= 0 or intensity > 1:
             raise ValueError("secondary ignition intensity must be in (0, 1]")

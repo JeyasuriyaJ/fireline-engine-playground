@@ -11,9 +11,11 @@ from fastapi.staticfiles import StaticFiles
 
 from api.schemas import (
     ActionRejection, CompareRequest, CompareResponse, CreateSimulationRequest, DisruptRequest,
-    ForecastRequest, ForecastResponse, MetricsResponse, ScenarioRequest, SimulationResponse, StepRequest,
-    WeatherUpdateRequest, WindShiftCompareRequest,
+    FastForwardRequest, ForecastRequest, ForecastResponse, MetricsResponse, ScenarioRequest,
+    SimulationResponse, StepRequest, WeatherUpdateRequest, WindShiftCompareRequest,
+    SandboxDeployment, SandboxIgnition, SandboxRunRequest, SandboxScenario,
 )
+from api.sandbox import build_sandbox_request
 from engine.datasets import DatasetProvenance, ProcessedDataset, synthetic_processed_fixture
 from engine.disruption import (
     DisruptionRecord, DuplicateDisruptionError, ReplanningLatency, WindShiftForkResponse,
@@ -47,7 +49,7 @@ def _ignited_coords(state) -> set[Coordinate]:
 
 @dataclass
 class Run:
-    request: CreateSimulationRequest
+    request: CreateSimulationRequest | SandboxRunRequest
     built: BuiltScenario
     planner: ActionPlanner | None
     predictor: RiskPredictor | None
@@ -64,6 +66,9 @@ class Run:
     disruptions: list[DisruptionRecord] = field(default_factory=list)
     fire_fronts: list[FireFront] = field(default_factory=list)
     last_replanning_latency: ReplanningLatency | None = None
+    user_stopped: bool = False
+    sandbox_ignitions: int | None = None
+    response_start_consumed: float = 0.0
 
     @property
     def engine(self) -> SpreadEngine:
@@ -91,8 +96,10 @@ def create_app(
     if dashboard.is_dir():
         app.mount("/dashboard", StaticFiles(directory=dashboard, html=True), name="dashboard")
 
-    def build_run(request: CreateSimulationRequest) -> Run:
-        scenario = ScenarioRequest.model_validate(request.model_dump(exclude={"seed", "strategy"}))
+    def build_run(request: CreateSimulationRequest | SandboxRunRequest) -> Run:
+        sandbox = isinstance(request, SandboxRunRequest)
+        scenario_type = SandboxScenario if sandbox else ScenarioRequest
+        scenario = scenario_type.model_validate(request.model_dump(exclude={"seed", "strategy"}))
         try:
             built = build_scenario(scenario, request.seed)
         except ValueError as exc:
@@ -100,7 +107,8 @@ def create_app(
         planner = planner_factory(scenario.model_copy(deep=True), request.seed, request.strategy) if planner_factory else None
         predictor = predictor_factory(scenario.model_copy(deep=True), request.seed, request.strategy) if predictor_factory else None
         initial_ignited = _ignited_coords(built.engine.snapshot())
-        return Run(request.model_copy(deep=True), built, planner, predictor, ever_ignited=initial_ignited)
+        return Run(request.model_copy(deep=True), built, planner, predictor, ever_ignited=initial_ignited,
+                   sandbox_ignitions=0 if sandbox else None)
 
     def get_run(simulation_id: str) -> Run:
         with runs_lock:
@@ -130,6 +138,30 @@ def create_app(
             run.preventive_wetlines, run.reactive_suppressions,
             run.request.vulnerability_layer,
         )
+        depot_total = sum(d.remaining_stock for d in snap.refill_depots)
+        avail_agents = [a for a in snap.agents if a.available]
+        can_act_now = any(a.resource_remaining >= 1.0 for a in avail_agents)
+        if not avail_agents or (not can_act_now and depot_total < 1.0):
+            resource_status = "exhausted"
+        elif not can_act_now and depot_total >= 1.0:
+            resource_status = "depleted_refilling"
+        else:
+            resource_status = "active"
+
+        if run.user_stopped:
+            termination_reason = "user_stopped"
+        elif snap.metrics.status == RunStatus.CONTAINED:
+            termination_reason = (
+                "fire_inactive_after_intervention"
+                if snap.metrics.resource_consumed > run.response_start_consumed else "natural_burnout"
+            )
+            if run.sandbox_ignitions == 0:
+                termination_reason = None
+        elif snap.metrics.status == RunStatus.TIME_LIMIT:
+            termination_reason = "safety_limit_reached"
+        else:
+            termination_reason = None
+
         return SimulationResponse(
             simulation_id=simulation_id, scenario_id=run.request.scenario_id,
             data_source=run.built.data_source, state=snap,
@@ -144,6 +176,10 @@ def create_app(
             disruptions=run.disruptions,
             failed_agent_ids=sorted(run.engine.failed_agent_ids()),
             last_replanning_latency=run.last_replanning_latency,
+            termination_reason=termination_reason,
+            resource_status=resource_status,
+            user_stopped=run.user_stopped,
+            sandbox_ignitions=run.sandbox_ignitions,
             risk_map=risk.risk_map, risk_metadata=risk.metadata,
             rejected_actions=[
                 ActionRejection(agent_id=item.agent_id, reason=item.reason)
@@ -180,6 +216,22 @@ def create_app(
             "agents": [agent.model_dump(mode="json") for agent in state.agents],
             "refill_depots": [depot.model_dump(mode="json") for depot in state.refill_depots],
         }
+        if preset in ("synthetic_controlled", "synthetic_escalating"):
+            controlled = preset == "synthetic_controlled"
+            positions = [(31, 32), (35, 34), (31, 35), (34, 31), (36, 36)] if controlled else [
+                (31, 32), (28, 32), (31, 29)
+            ]
+            capacity = 2 if controlled else 4
+            payload["agents"] = [
+                {"agent_id": index, "position": position, "resource_remaining": capacity,
+                 "resource_capacity": capacity, "cooldown_steps_remaining": 0, "available": True}
+                for index, position in enumerate(positions, 1)
+            ]
+            payload["refill_depots"] = (
+                [{"position": [31, 32], "remaining_stock": 7}, {"position": [34, 36], "remaining_stock": 7}]
+                if controlled else [{"position": [31, 32], "remaining_stock": 3}]
+            )
+            payload["vulnerability_layer"] = synthetic_settlement_layer().model_dump(mode="json")
         if preset in ("synthetic_settlement", "wind_shift_challenge"):
             payload["agents"] = [
                 {"agent_id": i + 1, "position": list(pos), "resource_remaining": 4.0,
@@ -212,6 +264,49 @@ def create_app(
         with run.lock:
             return response(simulation_id, run)
 
+    @app.get('/api/sandbox/preview', response_model=SimulationResponse)
+    def sandbox_preview():
+        deployment = SandboxDeployment(crew_count=5, crew_capacity=2, depot_count=2, depot_capacity=7)
+        return response('sandbox-preview', build_run(build_sandbox_request(deployment)))
+
+    @app.post('/api/sandbox', response_model=SimulationResponse, status_code=201)
+    def start_sandbox(deployment: SandboxDeployment):
+        if planner_factory is None:
+            raise HTTPException(status_code=503, detail='Autonomous planner unavailable')
+        try:
+            request = build_sandbox_request(deployment)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return create_simulation(request)
+
+    @app.post('/api/simulations/{simulation_id}/ignitions', response_model=SimulationResponse)
+    def ignite_sandbox(simulation_id: str, request: SandboxIgnition):
+        run = get_run(simulation_id)
+        with run.lock:
+            with runs_lock:
+                if runs.get(simulation_id) is not run:
+                    raise HTTPException(status_code=409, detail='Simulation was reset')
+            state = run.engine.snapshot()
+            if run.sandbox_ignitions is None:
+                raise HTTPException(status_code=409, detail='Runtime ignition is available in the sandbox')
+            if (run.user_stopped or state.step >= run.request.duration_steps or
+                    state.step != request.expected_step or run.sandbox_ignitions != request.expected_ignitions):
+                raise HTTPException(status_code=409, detail='Mission stopped, safety limit reached, or view is stale')
+            if (any(a.position == request.position for a in state.agents) or
+                    request.position in run.engine.depot_stocks()):
+                raise HTTPException(status_code=422, detail='Firefighter or depot occupies this cell')
+            try:
+                run.engine.inject_ignition(request.position, allow_reopen=True)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            if state.metrics.status == RunStatus.CONTAINED:
+                run.response_start_consumed = state.metrics.resource_consumed
+                run.applied_actions = []
+            run.sandbox_ignitions += 1
+            run.ever_ignited.add(request.position)
+            run.risk = None
+            return response(simulation_id, run)
+
     @app.post("/api/simulations/{simulation_id}/step", response_model=SimulationResponse)
     def step_simulation(simulation_id: str, request: StepRequest):
         run = get_run(simulation_id)
@@ -222,6 +317,9 @@ def create_app(
             state = run.engine.snapshot()
             if state.step != request.expected_step:
                 raise HTTPException(status_code=409, detail="Simulation step is stale")
+            if run.sandbox_ignitions is not None and (
+                    request.expected_ignitions != run.sandbox_ignitions or request.actions is not None):
+                raise HTTPException(status_code=409, detail='Sandbox requires a current autonomous step')
             if state.metrics.status != RunStatus.RUNNING:
                 raise HTTPException(status_code=409, detail="Simulation is terminal")
             if request.actions is None:
@@ -256,6 +354,64 @@ def create_app(
             after_state = run.engine.snapshot()
             run.ever_ignited |= _ignited_coords(after_state)
             run.cumulative_hazard += compute_step_hazard(after_state)
+            return response(simulation_id, run)
+
+    @app.post("/api/simulations/{simulation_id}/fast-forward", response_model=SimulationResponse)
+    def fast_forward_simulation(simulation_id: str, request: FastForwardRequest):
+        """Advance up to `request.steps` autonomous ticks efficiently in one call."""
+        run = get_run(simulation_id)
+        with run.lock:
+            with runs_lock:
+                if runs.get(simulation_id) is not run:
+                    raise HTTPException(status_code=409, detail="Simulation was reset")
+            if run.user_stopped:
+                raise HTTPException(status_code=409, detail="Simulation was stopped by user")
+            state = run.engine.snapshot()
+            if state.step != request.expected_step:
+                raise HTTPException(status_code=409, detail="Simulation step is stale")
+            if run.sandbox_ignitions is not None and request.expected_ignitions != run.sandbox_ignitions:
+                raise HTTPException(status_code=409, detail='Sandbox ignition revision is stale')
+            if state.metrics.status != RunStatus.RUNNING:
+                return response(simulation_id, run)
+            if run.planner is None:
+                raise HTTPException(status_code=503, detail="No autonomous planner configured")
+            for _ in range(request.steps):
+                cur = run.engine.snapshot()
+                if cur.metrics.status != RunStatus.RUNNING or run.user_stopped:
+                    break
+                before_cells = cur.cell_states
+                try:
+                    planned = advance_with_planner(
+                        run.engine, run.planner, run.request.strategy, run.predictor,
+                        risk_result=risk_for_run(run),
+                    )
+                    actions = planned.recommendations
+                except PlanningError as exc:
+                    raise HTTPException(status_code=503, detail=str(exc)) from exc
+                rejected_ids = {item.agent_id for item in run.engine.rejected_actions}
+                run.applied_actions = [action for action in actions if action.agent_id not in rejected_ids]
+                for action in run.applied_actions:
+                    if action.action_type == ActionType.MOVE:
+                        run.agent_distance_m[action.agent_id] = run.agent_distance_m.get(action.agent_id, 0) + CELL_METRES
+                    elif action.action_type == ActionType.SUPPRESS:
+                        tr, tc = action.target
+                        if before_cells[tr][tc] == CellState.UNBURNED:
+                            run.preventive_wetlines += 1
+                        elif before_cells[tr][tc] == CellState.BURNING:
+                            run.reactive_suppressions += 1
+                after_state = run.engine.snapshot()
+                run.ever_ignited |= _ignited_coords(after_state)
+                run.cumulative_hazard += compute_step_hazard(after_state)
+                run.risk = None
+                run.risk_step = None
+            return response(simulation_id, run)
+
+    @app.post("/api/simulations/{simulation_id}/stop", response_model=SimulationResponse)
+    def stop_simulation(simulation_id: str):
+        """Mark a running simulation as manually stopped by the user."""
+        run = get_run(simulation_id)
+        with run.lock:
+            run.user_stopped = True
             return response(simulation_id, run)
 
     @app.post("/api/simulations/{simulation_id}/reset", response_model=SimulationResponse)

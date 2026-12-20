@@ -75,6 +75,50 @@ def test_risk_strategy_prioritises_threat_and_reserves_targets():
     assert len({a.target for a in actions if a.action_type == 'suppress'}) == 2
 
 
+def test_controlled_preset_contains_after_refill_with_finite_resources():
+    from api.schemas import ScenarioRequest
+    from engine.scenario_loader import build_scenario
+
+    with TestClient(app) as client:
+        preset = client.get('/api/playground/presets/synthetic_controlled').json()
+    preset['processed_dataset']['environment'].update(
+        temperature_c=32, humidity_pct=55, wind_speed_mps=3,
+        wind_direction_deg=270, fuel_moisture=[[0.55] * 64 for _ in range(64)],
+    )
+    scenario = ScenarioRequest.model_validate(dict(
+        preset, scenario_id='synthetic_controlled',
+        ignition_points=[[32, 32], [35, 35], [34, 33]], duration_steps=36,
+    ))
+    engine = build_scenario(scenario, 7).engine
+    planner = build_planner(7, Strategy.OPTIMISED)
+    refilled, resumed, movers = set(), set(), set()
+    wetlines = 0
+    while engine.status == 'running':
+        before = engine.snapshot()
+        result = advance_with_planner(engine, planner, Strategy.OPTIMISED)
+        assert not result.rejected_actions
+        for action in result.recommendations:
+            if action.action_type == 'refill':
+                refilled.add(action.agent_id)
+            elif action.action_type == 'move':
+                movers.add(action.agent_id)
+            elif action.action_type == 'suppress':
+                row, col = action.target
+                wetlines += before.cell_states[row][col] == 0
+                if action.agent_id in refilled and before.cell_states[row][col] == 1:
+                    resumed.add(action.agent_id)
+        assert all(0 <= agent.resource_remaining <= agent.resource_capacity for agent in result.state.agents)
+        assert 0 <= sum(depot.remaining_stock for depot in result.state.refill_depots) <= 14
+
+    final = engine.snapshot()
+    assert len(movers) > 1 and wetlines > 0 and resumed
+    assert final.metrics.status == 'contained'
+    assert final.metrics.active_fire_ha == 0
+    assert not final.containment_timers
+    assert final.metrics.total_unique_burned_ha == 10
+    assert final.metrics.containment_time_minutes == 230
+
+
 def test_dashboard_bundle_and_legacy_playground():
     import re
     with TestClient(app) as client:
@@ -85,6 +129,10 @@ def test_dashboard_bundle_and_legacy_playground():
         assert assets
         assert all(client.get(asset).status_code == 200 for asset in assets)
         assert client.get('/playground').status_code == 200
+        assert client.get('/model-preview/').status_code == 200
+        assert client.get('/model-preview/playground').status_code == 200
+        assert client.get('/api/ai-metadata').json()['prediction_mode'] == 'heuristic'
+        assert client.get('/model-preview/api/ai-metadata').json()['prediction_mode'] == 'trained'
 
 
 def test_demo_api_autonomy_weather_reset_comparison():

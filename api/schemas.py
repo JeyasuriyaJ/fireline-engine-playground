@@ -42,9 +42,42 @@ class CreateSimulationRequest(ScenarioRequest):
     strategy: Strategy
 
 
+class SandboxScenario(ScenarioRequest):
+    ignition_points: list[Coordinate] = Field(default_factory=list, max_length=0)
+
+
+class SandboxRunRequest(SandboxScenario):
+    seed: Count
+    strategy: Strategy = Strategy.OPTIMISED
+
+
+class SandboxDeployment(Contract):
+    crew_count: int = Field(ge=1, le=20, strict=True)
+    crew_capacity: int = Field(ge=1, le=20, strict=True)
+    depot_count: int = Field(ge=0, le=10, strict=True)
+    depot_capacity: int = Field(ge=1, le=100, strict=True)
+    crew_positions: list[Coordinate] | None = Field(default=None, max_length=20)
+    depot_positions: list[Coordinate] | None = Field(default=None, max_length=10)
+    seed: Count = 7
+    duration_steps: int = Field(default=100, ge=1, le=500, strict=True)
+
+
+class SandboxIgnition(Contract):
+    expected_step: Count
+    expected_ignitions: Count
+    position: Coordinate
+
+
 class StepRequest(Contract):
     expected_step: Count
     actions: list[AgentAction] | None = None
+    expected_ignitions: Count | None = None
+
+
+class FastForwardRequest(Contract):
+    expected_step: Count
+    steps: int = Field(default=10, gt=0, le=50)
+    expected_ignitions: Count | None = None
 
 
 class WeatherUpdateRequest(Contract):
@@ -90,6 +123,10 @@ class SimulationResponse(Contract):
     disruptions: list[DisruptionRecord] = Field(default_factory=list)
     failed_agent_ids: list[int] = Field(default_factory=list)
     last_replanning_latency: ReplanningLatency | None = None
+    termination_reason: str | None = None
+    resource_status: str = "active"
+    user_stopped: bool = False
+    sandbox_ignitions: Count | None = None
 
 
 class CompareRequest(Contract):

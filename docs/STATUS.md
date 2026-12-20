@@ -65,3 +65,31 @@ Final technical assurance & offline packaging completed: fixed preset agent over
   - `SceneControls.tsx`: added smooth `useFrame` camera focus panning (cancelled immediately on user drag).
   - `MapCompass.tsx`, `MiniMap.tsx`, `SimulationMap.tsx`: added schematic North compass (`64×64 · 6.4 km`), interactive click-to-focus `64×64` Mini-Map, and compact `Night/Day` toggle (Mini-Map & compass hidden in `compact3D` comparison panes).
 - Build & tests: `tsc --noEmit` exit `0`, `vite build` exit `0` (`dist/assets/index-CWwoWyiG.js`, `1,681.10 kB`), `pytest tests/test_demo.py`: `16 passed, 1 warning in 9.58s`. Nothing pushed.
+
+## Controlled synthetic containment demo
+
+Open http://127.0.0.1:8006/ in the local preview. Select **Controlled Wildfire (Synthetic)**, **FIRELINE Adaptive**, **Scenario duration**, seed **7**. Use **Step** to show movement and early suppression, then **Play** to show refill and resumed action. **Run Until Contained** fast-forwards within the same 36-tick safety limit. In **Strategy Comparison**, click **Run Comparison** for the paired terminal results.
+
+Five crews start with two units each. Two depots have seven units each. Three points ignite at the start. Seed 7 ended at tick 23 with 10 affected ha, zero active fire and zero containment timers. The engine recorded 29 moves, 16 reactive suppressions, one preventive wetline and six refills. Three crews suppressed again after refilling. Seven of 24 units remained. Baseline ended at tick 30 with 56 affected ha. The no-intervention run affected 17 ha and stopped earlier (100 simulated minutes).
+
+Across paired seeds 7–12 the baseline affected 232 ha and adaptive 134 ha (42.2% less). Adaptive won four pairs and lost two. Both contained four runs within the limit. Browser verified 3D playback and the terminal paired scorecard, including the longer baseline replay. Escalating Wildfire and Wind Shift Emergency are synthetic stress presets. Organiser data remains pending. Nothing pushed.
+
+Reproduce from the repository root with `python -m scripts.benchmark_controlled`. Results are in `docs/controlled_containment_benchmark.json`.
+
+Final check: 137 pytest tests passed with one existing Starlette/httpx deprecation warning. TypeScript and production build passed (bundle-size warning). The 3D Escalating Wildfire run ended at its 60-step safety limit without containment. The Wind Shift Emergency map refreshed at step 5 to show 8.5 m/s from the east and F2 offline, with no restart.
+
+## Interactive Sandbox
+
+Open http://127.0.0.1:8008/ and select **Command Centre → Interactive Sandbox**. If the preview process is closed, run `python -m uvicorn api.demo:app --host 127.0.0.1 --port 8008` from the project root.
+
+Reproducible synthetic demo (seed 7): five firefighters with two units each and two depots with seven units each. Use Automatic Deployment for the tested positions, or manually place crews at [31,32], [35,34], [31,35], [34,31], [36,36] and depots at [31,32], [34,36]. A crew may start at a depot. Select a grid cell and confirm each placement. Start the mission, then pause before the first ignition to stage the sequence exactly:
+
+- Step 0: ignite [32,32].
+- Step 1: ignite [35,35].
+- Step 3: ignite [34,33], then resume autopilot.
+
+The browser run contained at step 28 (280 simulated minutes), with 8 affected ha, zero active fire and zero protection timers. The engine charged 19 of the 24 units and recorded 3,000 m of travel. A subsequent 3D click at [36,38] preserved history and reserves, reopened the mission at step 28, and the displayed run contained again at 570 minutes with 37 cumulative affected ha and zero water remaining.
+
+Verification: 141 pytest tests, 14 Node frontend checks and the production TypeScript/Vite build passed. Capture stages include manual placement, first ignition, 3D dispatch and final metrics. Missions are held by the running local API process. Organiser data remains pending. Nothing pushed or deployed.
+
+Shorter jury sequence verified entirely in the 3D view with Automatic Deployment and the same seed and stock. Pause to ignite [32,32] at step 0 and [35,37] at step 1, then resume. Two active fronts were visible at step 2. The run contained at step 19 with 3 affected ha, zero active fire and zero protection timers. It used 12 suppressant units and 1,900 m of travel, with 9 units onboard and 3 in the depots at completion.

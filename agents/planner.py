@@ -293,9 +293,13 @@ def _team_assignments(state, risk, ready_agents, fires, vuln, last_targets, mult
             goals = _service_cells(cells, agent.position, target)
             path, cost = safe_astar(cells, agent.position, goals, hazard)
             if path:
-                stickiness = HYSTERESIS_FACTOR if target == prev else 1.0
+                # Final-stage containment: when <= 6 active fire cells remain, boost direct
+                # suppression and target stickiness so crews eliminate isolated pockets cleanly.
+                final_stage = len(fires) <= 6
+                stickiness = (1.35 if final_stage else HYSTERESIS_FACTOR) if target == prev else 1.0
+                stage_bonus = 1.3 if (final_stage and kind == "suppress_burning") else 1.0
                 eff_cost = max(1.0, cost + 1.0 + 0.12 * hazard(path[-1]))
-                pairs.append((-(val * stickiness) / eff_cost, len(path), target, agent.agent_id, path, kind, meta, hazard(path[-1])))
+                pairs.append((-(val * stickiness * stage_bonus) / eff_cost, len(path), target, agent.agent_id, path, kind, meta, hazard(path[-1])))
 
     assignments = {}
     claimed_targets = set()
@@ -367,13 +371,17 @@ def _reignition_targets(state, vuln, agents):
     return [pos for _, _, pos in targets]
 
 
-def _reserve_depots(state, agents):
+def _reserve_depots(state, agents, topping_up=()):
     cells = state.cell_states
     stocks = {d.position: d.remaining_stock for d in state.refill_depots}
     needing = [
         a for a in agents
         if a.available and not a.cooldown_steps_remaining
-        and a.resource_remaining < SUPPRESSION_COST and a.resource_capacity >= SUPPRESSION_COST
+        and a.resource_capacity >= SUPPRESSION_COST
+        and (a.resource_remaining < SUPPRESSION_COST or (
+            a.agent_id in topping_up and a.position in stocks and stocks[a.position] >= SUPPRESSION_COST
+            and a.resource_capacity - a.resource_remaining >= SUPPRESSION_COST
+        ))
     ]
     candidates = []
     for agent in needing:
@@ -417,11 +425,16 @@ def _retreat_step(cells, pos, hazard_fn):
     return best[1] if best is not None else None
 
 
-def build_planner(seed, strategy, vulnerability_map=None, multi_front=False):
+def build_planner(seed, strategy, vulnerability_map=None, multi_front=False, dispatch_quiet_fires=False, distant_response=False):
     strategy = Strategy(strategy)
     last_targets = {}
+    quiet_fires_treated = set()
+    topping_up = set()
+    lead_agent = None
+    distant_approach = False
 
     def plan(state, risk, agents, selected_strategy):
+        nonlocal lead_agent, distant_approach
         if Strategy(selected_strategy) != strategy:
             raise ValueError("strategy mismatch")
         cells = state.cell_states
@@ -476,10 +489,16 @@ def build_planner(seed, strategy, vulnerability_map=None, multi_front=False):
                     emit("wait", p, "No reachable active fire; held fires may resume")
             return actions
 
-        refill_plan = _reserve_depots(state, agents)
+        refill_plan = _reserve_depots(state, agents, topping_up)
+        topping_up.clear()
+        if distant_response:
+            topping_up.update(agent_id for agent_id, plan in refill_plan.items() if plan[0] == "refill")
+        booked_depots = {entry[3] for entry in refill_plan.values() if entry[3] is not None}
+        depot_stock = {depot.position: depot.remaining_stock for depot in state.refill_depots}
         ready = [
             a for a in sorted(agents, key=lambda a: a.agent_id)
             if a.available and not a.cooldown_steps_remaining and a.resource_remaining >= SUPPRESSION_COST
+            and a.agent_id not in refill_plan
         ]
         assignments, burnout_fires = _team_assignments(state, risk, ready, fires, vuln, last_targets, multi_front=multi_front)
         reignitions = _reignition_targets(state, vuln, agents)
@@ -490,6 +509,48 @@ def build_planner(seed, strategy, vulnerability_map=None, multi_front=False):
             if pos not in hazard_memo:
                 hazard_memo[pos] = cell_hazard_score(cells, state.fire_intensity, state.environment, pos)
             return hazard_memo[pos]
+
+        if distant_response and fires and ready:
+            separation = min(abs(a.position[0] - r) + abs(a.position[1] - c) for a in ready for r, c in fires)
+            distant_approach = distant_approach or separation >= 8
+            if distant_approach:
+                approaches = []
+                for agent in ready:
+                    goals = {}
+                    for fire in sorted(fires):
+                        for cell in _service_cells(cells, agent.position, fire):
+                            goals.setdefault(cell, fire)
+                    path, cost = safe_astar(cells, agent.position, goals, hazard)
+                    if path:
+                        approaches.append((agent.agent_id != lead_agent, cost, agent.agent_id, path, goals[path[-1]]))
+                if approaches:
+                    _, _, lead_agent, path, target = min(approaches)
+                    if not any(assigned[0] == target and len(assigned[1]) == 1 and other != lead_agent
+                               for other, assigned in assignments.items()):
+                        assignments = {other: assigned for other, assigned in assignments.items() if assigned[0] != target}
+                        assignments[lead_agent] = (target, path, "suppress_burning", hazard(path[-1]))
+                    if len(path) == 1:
+                        distant_approach = False
+                        lead_agent = None
+        elif not fires:
+            distant_approach = False
+            lead_agent = None
+
+        quiet_assignment = None
+        if dispatch_quiet_fires and not assignments:
+            # Send one crew from a safe flank when the normal risk policy would hold the whole team.
+            options = []
+            for agent in ready:
+                goals = {}
+                for fire in sorted(fires & burnout_fires - quiet_fires_treated):
+                    for cell in _service_cells(cells, agent.position, fire):
+                        goals.setdefault(cell, fire)
+                if goals:
+                    path, cost = safe_astar(cells, agent.position, goals, hazard)
+                    if path:
+                        options.append((cost, agent.agent_id, path, goals[path[-1]]))
+            if options:
+                quiet_assignment = min(options)
 
         actions = []
         new_targets = {}
@@ -538,6 +599,16 @@ def build_planner(seed, strategy, vulnerability_map=None, multi_front=False):
                 )
                 continue
 
+            if quiet_assignment is not None and agent.agent_id == quiet_assignment[1]:
+                _, _, path, target = quiet_assignment
+                new_targets[agent.agent_id] = target
+                if len(path) == 1:
+                    quiet_fires_treated.add(target)
+                    emit("suppress", target, "Suppress isolated fire from a safe flank", path, target)
+                else:
+                    emit("move", path[1], "Dispatch to isolated fire from a safe flank", path, target)
+                continue
+
             moved_for_timer = False
             for rpos in reignitions:
                 if rpos in reserved_reignitions:
@@ -559,6 +630,15 @@ def build_planner(seed, strategy, vulnerability_map=None, multi_front=False):
             retreat = _retreat_step(cells, p, hazard)
             if retreat is not None:
                 emit("move", retreat, "Safety retreat to lower-heat cell", [p, retreat], retreat)
+                continue
+
+            # Top up an idle crew already at a depot before it runs dry.
+            # Crews with assignments and reservations for empty units take priority.
+            if (fires and p not in booked_depots and depot_stock.get(p, 0) >= SUPPRESSION_COST
+                    and agent.resource_remaining <= agent.resource_capacity / 2
+                    and agent.resource_capacity - agent.resource_remaining >= SUPPRESSION_COST):
+                booked_depots.add(p)
+                emit("refill", p, "Proactive top-up while no front is assigned", [p], p)
                 continue
 
             if burnout_fires:

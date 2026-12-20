@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
+  FastForward,
   Pause,
   Play,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
+  Square,
   StepForward,
 } from 'lucide-react';
 import type {
@@ -20,6 +23,7 @@ import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { MetricsOverview } from '../components/metrics/MetricsOverview';
 import { PerformanceCharts } from '../components/metrics/PerformanceCharts';
 import { SimulationMap } from '../components/simulation/SimulationMap';
+import { SandboxPanel, type SandboxTelemetry } from '../components/simulation/SandboxPanel';
 import { MapControls } from '../components/simulation/MapControls';
 import { MapLegend } from '../components/simulation/MapLegend';
 import { CellInspector } from '../components/simulation/CellInspector';
@@ -29,6 +33,7 @@ import { AgentMonitor } from '../components/agents/AgentMonitor';
 import { StrategyComparison } from '../components/comparison/StrategyComparison';
 import { DataAIPanel } from '../components/ai/DataAIPanel';
 import { EmergencyPanel } from '../components/emergency/EmergencyPanel';
+import { apiPath } from '../services/api';
 
 const SECTION_HEADERS: Record<ActiveNavSection, { title: string; subtitle: string }> = {
   command: {
@@ -58,6 +63,9 @@ export const Dashboard: React.FC = () => {
   const [activeSection, setActiveSection] = useState<ActiveNavSection>('command');
   const [presentationMode, setPresentationMode] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [sandboxOpen, setSandboxOpen] = useState(false);
+  const [sandboxVisited, setSandboxVisited] = useState(false);
+  const [sandboxTelemetry, setSandboxTelemetry] = useState<SandboxTelemetry>();
   const [riskSource, setRiskSource] = useState<'active' | 'heuristic' | 'synthetic'>('active');
   const [riskResult, setRiskResult] = useState<{ key: string; map?: RiskMapData; error?: string }>();
   const [focusedAgent, setFocusedAgent] = useState<number>();
@@ -97,7 +105,7 @@ export const Dashboard: React.FC = () => {
     const [id, step] = snapshotKey.split('/');
     void (async () => {
       try {
-        const response = await fetch(`/api/simulations/${id}/risk-comparison?expected_step=${step}`, {
+        const response = await fetch(apiPath(`/api/simulations/${id}/risk-comparison?expected_step=${step}`), {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('Risk layer unavailable');
@@ -206,6 +214,15 @@ export const Dashboard: React.FC = () => {
         </button>
         <button
           type="button"
+          onClick={() => void sim.stop()}
+          disabled={!snapshot || sim.isBusy || sim.lifecycleStatus === 'completed'}
+          className="inline-flex items-center gap-1 rounded-lg border border-fireline-critical/40 bg-fireline-card px-2.5 py-1.5 font-medium text-fireline-critical hover:bg-fireline-critical/10 disabled:opacity-45"
+        >
+          <Square className="h-3.5 w-3.5" />
+          Stop
+        </button>
+        <button
+          type="button"
           onClick={() => void sim.reset()}
           disabled={!snapshot || sim.isBusy}
           className="inline-flex items-center gap-1 rounded-lg border border-fireline-border bg-fireline-card px-2.5 py-1.5 font-medium text-fireline-text hover:border-fireline-risk/40 disabled:opacity-45"
@@ -213,6 +230,27 @@ export const Dashboard: React.FC = () => {
           <RotateCcw className="h-3.5 w-3.5" />
           Reset
         </button>
+        <button
+          type="button"
+          onClick={sim.runUntilContained}
+          disabled={!snapshot || sim.isBusy || sim.lifecycleStatus === 'completed'}
+          className="inline-flex items-center gap-1 rounded-lg border border-fireline-success/40 bg-fireline-success/10 px-2.5 py-1.5 font-medium text-fireline-success hover:bg-fireline-success/20 disabled:opacity-45"
+        >
+          <FastForward className="h-3.5 w-3.5" />
+          Run Until Contained
+        </button>
+        <select
+          aria-label="Duration mode"
+          value={sim.durationMode}
+          disabled={sim.isPlaying}
+          onChange={(e) => sim.setDurationMode(e.target.value as 'preset' | 'quick' | 'extended' | 'continuous')}
+          className="rounded-lg border border-fireline-border bg-fireline-card px-2 py-1.5 text-fireline-text"
+        >
+          <option value="preset">Scenario duration</option>
+          <option value="quick">Quick (20 steps)</option>
+          <option value="extended">Extended (100 steps)</option>
+          <option value="continuous">Until Contained (max 500)</option>
+        </select>
         <select
           aria-label="Playback speed"
           value={sim.playbackSpeedMs}
@@ -222,7 +260,10 @@ export const Dashboard: React.FC = () => {
           <option value={1700}>0.5×</option>
           <option value={850}>1×</option>
           <option value={425}>2×</option>
-          <option value={212}>4×</option>
+          <option value={170}>5×</option>
+          <option value={85}>10×</option>
+          <option value={42}>20×</option>
+          <option value={0}>Fast Forward</option>
         </select>
 
         {!presentationMode && (
@@ -289,17 +330,18 @@ export const Dashboard: React.FC = () => {
     </div>
   );
 
+  const sandboxActive = activeSection === 'command' && sandboxOpen;
   return (
     <DashboardLayout
       activeSection={activeSection}
       onSelectSection={setActiveSection}
       title={header.title}
       subtitle={header.subtitle}
-      lifecycleStatus={sim.lifecycleStatus}
-      elapsedMinutes={sim.simulation?.elapsed_minutes ?? null}
-      step={sim.simulation?.step ?? null}
-      maxSteps={sim.simulation?.max_steps}
-      activeFireCells={sim.simulation?.metrics.active_fire_cells ?? null}
+      lifecycleStatus={sandboxActive ? sandboxTelemetry?.lifecycle ?? 'configured' : sim.lifecycleStatus}
+      elapsedMinutes={sandboxActive ? sandboxTelemetry?.minutes ?? null : sim.simulation?.elapsed_minutes ?? null}
+      step={sandboxActive ? sandboxTelemetry?.step ?? null : sim.simulation?.step ?? null}
+      maxSteps={sandboxActive ? sandboxTelemetry?.maxSteps : sim.simulation?.max_steps}
+      activeFireCells={sandboxActive ? sandboxTelemetry?.activeCells ?? null : sim.simulation?.metrics.active_fire_cells ?? null}
       connection={sim.connection}
       onRetryConnection={() => void sim.checkConnection()}
       presentationMode={presentationMode}
@@ -310,7 +352,14 @@ export const Dashboard: React.FC = () => {
     >
       {errorBanner}
 
-      {activeSection === 'command' && (
+      {activeSection === 'command' && <div className="mb-3 flex gap-2">
+        <button aria-pressed={!sandboxOpen} className="rounded-md border border-fireline-border px-3 py-1.5 text-xs aria-pressed:border-fireline-risk" onClick={() => setSandboxOpen(false)}>Scenario Runs</button>
+        <button aria-pressed={sandboxOpen} className="rounded-md border border-fireline-border px-3 py-1.5 text-xs aria-pressed:border-fireline-risk" onClick={() => { sim.pause(); setSandboxVisited(true); setSandboxOpen(true); }}>Interactive Sandbox</button>
+      </div>}
+      {sandboxVisited && <div hidden={activeSection !== 'command' || !sandboxOpen}>
+        <SandboxPanel active={sandboxActive} onTelemetry={setSandboxTelemetry} />
+      </div>}
+      {activeSection === 'command' && !sandboxOpen && (
         <div className="space-y-3" ref={viewport}>
           <MetricsOverview
             metrics={sim.simulation?.metrics ?? null}
@@ -319,6 +368,51 @@ export const Dashboard: React.FC = () => {
           />
 
           {compactPlaybackBar}
+
+          {/* Live Lifecycle Status & Final Simulation Results */}
+          {snapshot && (() => {
+            const depotStock = (snapshot.refill_depots ?? []).reduce((a, d) => a + d.remaining_stock, 0);
+            const reason = snapshot.termination_reason;
+            const statusText =
+              reason === 'fire_inactive_after_intervention'
+                ? 'Contained · no active or temporarily suppressed fire'
+                : reason === 'natural_burnout'
+                  ? 'Fire extinguished via natural burnout (no active suppression)'
+                  : reason === 'safety_limit_reached'
+                    ? `Safety limit reached (${snapshot.max_steps ?? 500} steps) — containment not reached`
+                    : reason === 'user_stopped'
+                      ? 'Simulation stopped by user'
+                      : snapshot.resource_status === 'exhausted'
+                        ? 'Firefighting resources exhausted — passive fire evolution continues.'
+                        : snapshot.resource_status === 'depleted_refilling'
+                          ? 'Resources being replenished at depot'
+                          : (snapshot.metrics.active_fire_cells ?? 0) > 0 && (snapshot.metrics.active_fire_cells ?? 0) <= 6
+                            ? 'Remaining isolated fire fronts being controlled'
+                            : snapshot.metrics.resource_consumption && snapshot.metrics.resource_consumption > 0
+                              ? 'Autonomous containment in progress'
+                              : 'Wildfire spreading';
+            const isTerminal = sim.lifecycleStatus === 'completed';
+            const bannerTone =
+              reason === 'fire_inactive_after_intervention'
+                ? 'border-fireline-success/50 bg-fireline-success/10 text-fireline-success'
+                : reason === 'safety_limit_reached' || snapshot.resource_status === 'exhausted'
+                  ? 'border-fireline-critical/40 bg-fireline-critical/10 text-fireline-critical'
+                  : 'border-fireline-border bg-fireline-panel text-fireline-muted';
+            return (
+              <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-xs ${bannerTone}`}>
+                <div className="flex items-center gap-2 font-medium">
+                  {reason === 'fire_inactive_after_intervention' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+                  <span className={isTerminal ? 'font-semibold' : 'text-fireline-text'}>{statusText}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums">
+                  <span>Fronts: <strong className="text-fireline-text">{snapshot.fire_front_count ?? 0}</strong></span>
+                  <span>Depot: <strong className="text-fireline-text">{depotStock.toFixed(0)}</strong></span>
+                  <span>Used: <strong className="text-fireline-text">{snapshot.metrics.resource_consumption ?? 0}</strong></span>
+                  <span>Travel: <strong className="text-fireline-text">{Math.round(snapshot.metrics.agent_travel_distance_m ?? 0)} m</strong></span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Collapsible Settings Drawer */}
           {showSettings && !presentationMode && (
@@ -567,7 +661,7 @@ export const Dashboard: React.FC = () => {
           ignitionPoints={sim.ignitionPoints}
           selectedCell={selectedCell}
           onSelectCell={setSelectedCell}
-          onStepOnce={sim.stepOnce}
+          onRefreshSimulation={sim.refreshSimulation}
           onLoadWindShiftScenario={handleLoadWindShiftScenario}
         />
       )}

@@ -16,6 +16,8 @@ Offline-capable wildfire simulation, predictive risk interface, autonomous multi
 ## Quick Start (Offline)
 Double-click **`START_DEMO.cmd`**, then open **`http://127.0.0.1:8001/`**.
 
+The Render service exposes the 3D dashboard and Interactive Sandbox at `/`, the engineering playground at `/playground`, the synthetic-trained planner preview at `/model-preview/`, and the API explorer at `/docs`. The default dashboard uses the heuristic planner risk map. Both prediction sources can be inspected in the dashboard. Training scripts and offline dataset preparation run from the repository.
+
 Or run manually from repo root:
 ```powershell
 # Using pre-installed local venv

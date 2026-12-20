@@ -15,7 +15,7 @@ import {
   getAvailableScenarios,
   getDefaultApiMode,
 } from '../services/simulationAdapter';
-import { ApiError, setWeather } from '../services/api';
+import { ApiError, fastForwardSimulation, setWeather, stopSimulation } from '../services/api';
 
 function formatError(err: unknown): string {
   if (err instanceof ApiError) {
@@ -36,7 +36,9 @@ export function useSimulation() {
   const adapter = useMemo(() => createSimulationAdapter(mode), [mode]);
 
   const [selectedScenarioId, setSelectedScenarioId] = useState(defaultScenario.id);
-  const [strategy, setStrategy] = useState<StrategyType>('baseline');
+  const [strategy, setStrategy] = useState<StrategyType>('optimised');
+  const [durationMode, setDurationMode] = useState<'preset' | 'quick' | 'extended' | 'continuous'>('preset');
+  const maxStepsForMode = durationMode === 'preset' ? (scenarios.find(item => item.id === selectedScenarioId)?.max_steps ?? 20) : durationMode === 'quick' ? 20 : durationMode === 'extended' ? 100 : 500;
   const [seed, setSeed] = useState<number>(defaultScenario.default_seed);
   const [envConfig, setEnvConfig] = useState<EnvironmentConfig>({
     ...defaultScenario.default_environment,
@@ -127,7 +129,6 @@ export function useSimulation() {
       setError(null);
 
       const nextScenarioId = overrides?.scenarioId ?? selectedScenarioId;
-      const preset = scenarios.find((s) => s.id === nextScenarioId) ?? defaultScenario;
 
       try {
         const created = await adapter.createSimulation({
@@ -136,7 +137,7 @@ export function useSimulation() {
           seed: overrides?.seed ?? seed,
           environment: overrides?.environment ?? envConfig,
           ignition_points: overrides?.ignitions ?? ignitionPoints,
-          max_steps: preset.max_steps,
+          max_steps: durationMode === 'preset' ? (scenarios.find(item => item.id === nextScenarioId)?.max_steps ?? 20) : maxStepsForMode,
         });
         setSimulation(created);
         setLifecycleStatus(created.status);
@@ -173,8 +174,9 @@ export function useSimulation() {
       defaultScenario,
       envConfig,
       ignitionPoints,
+      maxStepsForMode,
+      durationMode,
       mode,
-      scenarios,
       seed,
       selectedScenarioId,
       strategy,
@@ -231,11 +233,13 @@ export function useSimulation() {
     const scheduleNext = () => {
       timerRef.current = window.setTimeout(async () => {
         if (cancelled || !playingRef.current) return;
-        const shouldContinue = await stepOnce();
+        const shouldContinue = playbackSpeedMs === 0
+          ? await fastForward(10)
+          : await stepOnce();
         if (!cancelled && shouldContinue && playingRef.current) {
           scheduleNext();
         }
-      }, playbackSpeedMs);
+      }, playbackSpeedMs === 0 ? 60 : playbackSpeedMs);
     };
 
     scheduleNext();
@@ -245,6 +249,60 @@ export function useSimulation() {
       clearTimer();
     };
   }, [clearTimer, isPlaying, playbackSpeedMs, stepOnce]);
+
+  const fastForward = useCallback(async (steps = 10): Promise<boolean> => {
+    const id = simIdRef.current;
+    if (!id || inFlightStepRef.current) return false;
+    inFlightStepRef.current = true;
+    setIsBusy(true);
+    setError(null);
+    try {
+      const next = await fastForwardSimulation(id, steps);
+      setSimulation(next);
+      if (next.status === 'completed') {
+        setIsPlaying(false);
+        setLifecycleStatus('completed');
+        return false;
+      }
+      setLifecycleStatus(playingRef.current ? 'running' : 'paused');
+      return true;
+    } catch (err) {
+      setError(formatError(err));
+      setIsPlaying(false);
+      setLifecycleStatus('error');
+      return false;
+    } finally {
+      inFlightStepRef.current = false;
+      setIsBusy(false);
+    }
+  }, []);
+
+  const stop = useCallback(async () => {
+    clearTimer();
+    setIsPlaying(false);
+    const id = simIdRef.current;
+    if (!id) return;
+    try {
+      const stopped = await stopSimulation(id);
+      setSimulation(stopped);
+      setLifecycleStatus('completed');
+    } catch (err) {
+      setError(formatError(err));
+    }
+  }, [clearTimer]);
+
+  const runUntilContained = useCallback(() => {
+    setPlaybackSpeedMs(0);
+    setIsPlaying(true);
+    setLifecycleStatus('running');
+  }, []);
+
+  const refreshSimulation = useCallback(async (id: string) => {
+    const updated = await adapter.getSimulation(id);
+    if (simIdRef.current === id) {
+      setSimulation(current => current?.id === id && current.step <= updated.step ? updated : current);
+    }
+  }, [adapter]);
 
   const start = useCallback(() => {
     if (!simulation) {
@@ -335,14 +393,13 @@ export function useSimulation() {
   const runComparison = useCallback(async () => {
     setIsComparing(true);
     setComparisonError(null);
-    const preset = scenarios.find((s) => s.id === selectedScenarioId) ?? defaultScenario;
     try {
       const result = await adapter.compareStrategies({
         scenario_id: selectedScenarioId,
         seed,
         environment: envConfig,
         ignition_points: ignitionPoints,
-        max_steps: preset.max_steps,
+        max_steps: maxStepsForMode,
       });
       setComparison(result);
     } catch (err) {
@@ -350,7 +407,7 @@ export function useSimulation() {
     } finally {
       setIsComparing(false);
     }
-  }, [adapter, defaultScenario, envConfig, ignitionPoints, scenarios, seed, selectedScenarioId]);
+  }, [adapter, envConfig, ignitionPoints, maxStepsForMode, seed, selectedScenarioId]);
 
   const changeMode = useCallback((nextMode: DataSourceMode) => {
     if (nextMode !== 'backend' || nextMode === mode) return;
@@ -386,6 +443,9 @@ export function useSimulation() {
     handleSelectScenario,
     strategy,
     handleChangeStrategy,
+    durationMode,
+    setDurationMode,
+    maxStepsForMode,
     seed,
     handleChangeSeed,
     envConfig,
@@ -407,10 +467,13 @@ export function useSimulation() {
     comparisonError,
     start,
     pause,
+    stop,
+    fastForward,
+    runUntilContained,
+    refreshSimulation,
     stepOnce,
     reset,
     initializeSimulation,
     runComparison,
   };
 }
-

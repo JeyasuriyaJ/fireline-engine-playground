@@ -13,6 +13,15 @@ import {
   validateSimulationPayload,
 } from './validation.ts';
 import { GRID_COLS, GRID_ROWS } from '../types/simulation.ts';
+import { gridCell } from './gridCoordinates.ts';
+
+it('maps 3D terrain and panned 2D canvas coordinates to the same row and column', () => {
+  assert.deepEqual(gridCell(3.5, 1.5, -32, -32, 1), [33, 35]);
+  assert.deepEqual(gridCell(37 + 35.5 * 6, -12 + 33.5 * 6, 37, -12, 6), [33, 35]);
+  assert.deepEqual(gridCell(-32, -32, -32, -32, 1), [0, 0]);
+  assert.equal(gridCell(32, 0, -32, -32, 1), null);
+  assert.equal(gridCell(28, -13, 37, -12, 6), null);
+});
 
 function makeMatrix<T>(fill: T): T[][] {
   return Array.from({ length: GRID_ROWS }, () => Array.from({ length: GRID_COLS }, () => fill));
@@ -103,9 +112,10 @@ describe('computeMetricDelta', () => {
 });
 
 describe('buildStrategyComparisonMetrics', () => {
-  it('returns the five comparison entries with null safety', () => {
+  it('returns all six comparison entries with null safety', () => {
     const rows = buildStrategyComparisonMetrics(null, null);
-    assert.equal(rows.length, 5);
+    assert.equal(rows.length, 6);
+    assert.equal(rows[0].key, 'remaining_resources');
     assert.ok(rows.every((r) => r.outcome === 'not_available'));
   });
 });

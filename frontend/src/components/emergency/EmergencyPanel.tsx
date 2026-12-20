@@ -21,6 +21,7 @@ import type {
 import { formatCompassDirection, formatDurationMinutes } from '../../utils/comparison';
 import { SimulationMap } from '../simulation/SimulationMap';
 import { WindIndicator } from '../simulation/WindIndicator';
+import { apiPath } from '../../services/api';
 
 interface FireFrontInfo {
   front_id: number;
@@ -100,7 +101,7 @@ interface EmergencyPanelProps {
   ignitionPoints: CellCoord[];
   selectedCell: CellCoord | null;
   onSelectCell: (coord: CellCoord) => void;
-  onStepOnce: () => Promise<boolean>;
+  onRefreshSimulation: (id: string) => Promise<void>;
   onLoadWindShiftScenario: () => Promise<void>;
 }
 
@@ -163,6 +164,7 @@ export const EmergencyPanel: React.FC<EmergencyPanelProps> = ({
   ignitionPoints,
   selectedCell,
   onSelectCell,
+  onRefreshSimulation,
   onLoadWindShiftScenario,
 }) => {
   const [triggerStep, setTriggerStep] = useState(5);
@@ -207,7 +209,7 @@ export const EmergencyPanel: React.FC<EmergencyPanelProps> = ({
     setError(null);
     setForkPlaying(false);
     try {
-      const presetRes = await fetch('/api/playground/presets/wind_shift_challenge');
+      const presetRes = await fetch(apiPath('/api/playground/presets/wind_shift_challenge'));
       if (!presetRes.ok) throw new Error('Unable to load Wind Shift scenario preset.');
       const preset = await presetRes.json();
       const body = {
@@ -235,7 +237,7 @@ export const EmergencyPanel: React.FC<EmergencyPanelProps> = ({
           reason: '12th-hour Wind Shift atmospheric disturbance',
         },
       };
-      const res = await fetch('/api/wind-shift/compare', {
+      const res = await fetch(apiPath('/api/wind-shift/compare'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -257,7 +259,7 @@ export const EmergencyPanel: React.FC<EmergencyPanelProps> = ({
     setTriggeringLive(true);
     setError(null);
     try {
-      const res = await fetch(`/api/simulations/${simulation.id}/disrupt`, {
+      const res = await fetch(apiPath(`/api/simulations/${simulation.id}/disrupt`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -278,6 +280,7 @@ export const EmergencyPanel: React.FC<EmergencyPanelProps> = ({
       if (!res.ok) throw new Error(payload.detail ?? 'Disruption failed.');
       const last = payload.disruptions?.[payload.disruptions.length - 1];
       if (last) setLiveDisruption(last);
+      await onRefreshSimulation(simulation.id);
     } catch (err) {
       setError(String(err instanceof Error ? err.message : err));
     } finally {

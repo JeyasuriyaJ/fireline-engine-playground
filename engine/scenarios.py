@@ -9,7 +9,8 @@ from shared.contracts import CELL_METRES, GRID_SIZE, CellState, Coordinate, Simu
 from shared.example_state import mock_state
 
 DATA_SOURCE = "synthetic"
-PRESET_IDS = ("synthetic_flat", "synthetic_ridge", "synthetic_settlement", "wind_shift_challenge")
+PRESET_IDS = ("synthetic_flat", "synthetic_ridge", "synthetic_settlement", "wind_shift_challenge",
+              "synthetic_controlled", "synthetic_escalating")
 SYNTHETIC_DEPOT = (31, 32)
 SYNTHETIC_DEPOT_STOCK = 3.0
 _IGNITIONS = TypeAdapter(list[Coordinate])

@@ -46,6 +46,10 @@ class DatasetScenario(Contract):
     weather_schedule: dict[int, Weather] = Field(default_factory=dict)
 
 
+class SandboxDatasetScenario(DatasetScenario):
+    ignition_points: list[Coordinate] = Field(default_factory=list, max_length=0)
+
+
 @dataclass(frozen=True)
 class DatasetRun:
     engine: SpreadEngine
@@ -80,7 +84,7 @@ def synthetic_processed_fixture() -> ProcessedDataset:
 def create_dataset_engine(dataset: ProcessedDataset, scenario: DatasetScenario) -> DatasetRun:
     """Build an engine from the validated processed-data contract."""
     dataset = ProcessedDataset.model_validate(dataset.model_dump())
-    scenario = DatasetScenario.model_validate(scenario.model_dump())
+    scenario = type(scenario).model_validate(scenario.model_dump())
     if len(set(scenario.ignition_points)) != len(scenario.ignition_points):
         raise ValueError("ignition points must be unique")
     environment = dataset.environment

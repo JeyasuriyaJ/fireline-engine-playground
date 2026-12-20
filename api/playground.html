@@ -78,7 +78,8 @@ function message(text, error = false) {
   el.message.classList.toggle("error", error);
 }
 async function request(path, body) {
-  const response = await fetch(path, body === undefined ? {} : {
+  const prefix = location.pathname.startsWith('/model-preview/') ? '/model-preview' : '';
+  const response = await fetch(prefix + path, body === undefined ? {} : {
     method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)
   });
   let data;

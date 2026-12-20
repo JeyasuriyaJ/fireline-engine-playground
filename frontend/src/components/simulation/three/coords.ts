@@ -7,6 +7,7 @@ import {
   GRID_COLS, GRID_ROWS, type AgentState, type CellCoord, type EnvironmentData,
 } from '../../../types/simulation';
 import { analyzeTerrain, cellHash, type TerrainKind, type TerrainMeta } from './terrainMeta';
+import { gridCell } from '../../../utils/gridCoordinates';
 
 export { analyzeTerrain, cellHash, type TerrainKind, type TerrainMeta };
 
@@ -85,10 +86,7 @@ export function sampleHeightAtXZ(x: number, z: number, heightField: HeightField3
 }
 
 export function worldToCell(x: number, z: number): CellCoord | null {
-  const col = Math.floor(x + WORLD_HALF_SPAN);
-  const row = Math.floor(z + WORLD_HALF_SPAN);
-  if (row >= 0 && row < GRID_ROWS && col >= 0 && col < GRID_COLS) return [row, col];
-  return null;
+  return gridCell(x, z, -WORLD_HALF_SPAN, -WORLD_HALF_SPAN, 1);
 }
 
 export function riskScoreToRGB(score: number): [number, number, number] {

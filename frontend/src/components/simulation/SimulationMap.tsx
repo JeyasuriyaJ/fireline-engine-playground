@@ -17,6 +17,7 @@ import { MapCompass } from './MapCompass';
 import { MiniMap } from './MiniMap';
 import { WORLD_HALF_SPAN } from './three/coords';
 import type { CameraFocusRequest } from './three/SceneControls';
+import { gridCell } from '../../utils/gridCoordinates';
 
 interface SimulationMapProps {
   simulation: SimulationState | null;
@@ -221,12 +222,7 @@ export const SimulationMap: React.FC<SimulationMapProps> = ({
       const x = clientX - rect.left;
       const y = clientY - rect.top;
       const { originX, originY, cellPx } = getGridMetrics();
-      const col = Math.floor((x - originX) / cellPx);
-      const row = Math.floor((y - originY) / cellPx);
-      if (row >= 0 && row < GRID_ROWS && col >= 0 && col < GRID_COLS) {
-        return [row, col];
-      }
-      return null;
+      return gridCell(x, y, originX, originY, cellPx);
     },
     [getGridMetrics]
   );

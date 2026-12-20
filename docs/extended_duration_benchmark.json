@@ -1,0 +1,148 @@
+{
+  "results": [
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 20,
+      "seed": 7,
+      "final_step": 20,
+      "status": "time_limit",
+      "containment_min": null,
+      "burned_ha": 19,
+      "resource_consumed": 6.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 20,
+      "seed": 8,
+      "final_step": 20,
+      "status": "contained",
+      "containment_min": 200,
+      "burned_ha": 3,
+      "resource_consumed": 6.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 50,
+      "seed": 7,
+      "final_step": 50,
+      "status": "time_limit",
+      "containment_min": null,
+      "burned_ha": 249,
+      "resource_consumed": 7.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 50,
+      "seed": 8,
+      "final_step": 20,
+      "status": "contained",
+      "containment_min": 200,
+      "burned_ha": 3,
+      "resource_consumed": 6.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 100,
+      "seed": 7,
+      "final_step": 100,
+      "status": "time_limit",
+      "containment_min": null,
+      "burned_ha": 1737,
+      "resource_consumed": 7.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 100,
+      "seed": 8,
+      "final_step": 20,
+      "status": "contained",
+      "containment_min": 200,
+      "burned_ha": 3,
+      "resource_consumed": 6.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 200,
+      "seed": 7,
+      "final_step": 173,
+      "status": "contained",
+      "containment_min": 1730,
+      "burned_ha": 2094,
+      "resource_consumed": 7.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": null,
+      "max_steps": 200,
+      "seed": 8,
+      "final_step": 20,
+      "status": "contained",
+      "containment_min": 200,
+      "burned_ha": 3,
+      "resource_consumed": 6.0,
+      "travel_m": 400.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": 0.7,
+      "max_steps": 500,
+      "seed": 7,
+      "final_step": 14,
+      "status": "contained",
+      "containment_min": 140,
+      "burned_ha": 3,
+      "resource_consumed": 4.0,
+      "travel_m": 100.0
+    },
+    {
+      "scenario": "synthetic_flat",
+      "moisture": 0.7,
+      "max_steps": 500,
+      "seed": 8,
+      "final_step": 11,
+      "status": "contained",
+      "containment_min": 110,
+      "burned_ha": 1,
+      "resource_consumed": 4.0,
+      "travel_m": 0.0
+    },
+    {
+      "scenario": "synthetic_ridge",
+      "moisture": 0.65,
+      "max_steps": 500,
+      "seed": 7,
+      "final_step": 14,
+      "status": "contained",
+      "containment_min": 140,
+      "burned_ha": 3,
+      "resource_consumed": 4.0,
+      "travel_m": 300.0
+    },
+    {
+      "scenario": "synthetic_ridge",
+      "moisture": 0.65,
+      "max_steps": 500,
+      "seed": 8,
+      "final_step": 14,
+      "status": "contained",
+      "containment_min": 140,
+      "burned_ha": 2,
+      "resource_consumed": 4.0,
+      "travel_m": 200.0
+    }
+  ]
+}

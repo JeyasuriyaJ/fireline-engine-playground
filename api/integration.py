@@ -3,6 +3,7 @@ from collections.abc import Callable
 import inspect
 
 from api.main import create_app
+from api.schemas import SandboxScenario
 from shared.contracts import ActionPlanner, RiskPredictor, Strategy
 
 
@@ -14,13 +15,17 @@ def create_team_app(
     planner_config_id: str | None = None,
 ):
     """Create fresh team components per run using the run seed."""
-    accepts_vuln = "vulnerability_map" in inspect.signature(planner_builder).parameters
+    parameters = inspect.signature(planner_builder).parameters
 
     def planner_factory(scenario, seed, strategy):
-        if accepts_vuln:
-            vuln = scenario.vulnerability_layer.weights if scenario.vulnerability_layer is not None else None
-            return planner_builder(seed, strategy, vulnerability_map=vuln)
-        return planner_builder(seed, strategy)
+        options = {}
+        if "vulnerability_map" in parameters:
+            options["vulnerability_map"] = scenario.vulnerability_layer.weights if scenario.vulnerability_layer is not None else None
+        if isinstance(scenario, SandboxScenario):
+            for option in ("dispatch_quiet_fires", "distant_response"):
+                if option in parameters:
+                    options[option] = True
+        return planner_builder(seed, strategy, **options)
 
     def predictor_factory(scenario, seed, strategy):
         return predictor_builder(seed)
